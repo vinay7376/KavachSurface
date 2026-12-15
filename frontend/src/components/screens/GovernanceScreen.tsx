@@ -129,7 +129,7 @@ export const GovernanceScreen: React.FC<Props> = ({
                 <tr key={l.id}>
                   <td className="mono">{l.target_domain}</td>
                   <td>{l.allowed ? <span className="badge b-teal">Allowed</span> : <span className="badge b-red">Blocked</span>}</td>
-                  <td style={{ fontSize: 11 }}>{l.reason}</td>
+                  <td style={{ fontSize: 12, color: "#475569" }}>{l.reason}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,7 +147,7 @@ export const GovernanceScreen: React.FC<Props> = ({
             Automated ground-truth precision, recall &amp; noise triage checks
           </div>
         </div>
-        <span className="badge b-cyan">{benchmarks?.runtime_ms ? `${benchmarks.runtime_ms} ms` : "Suite"}</span>
+        <span className="badge b-blue">{benchmarks?.runtime_ms ? `${benchmarks.runtime_ms} ms` : "Suite"}</span>
       </div>
 
       {!benchmarks || benchmarks.status === "not_run_yet" ? (
@@ -167,20 +167,20 @@ export const GovernanceScreen: React.FC<Props> = ({
                 {(benchmarks.metrics || []).map((m: any, i: number) => (
                   <tr key={i}>
                     <td style={{ fontWeight: 600 }}>{m.name}</td>
-                    <td className="mono tabular" style={{ color: "#22d3ee", fontWeight: 700 }}>{m.measured}</td>
-                    <td className="mono tabular">{m.target}</td>
+                    <td className="mono tabular" style={{ color: "#2563eb", fontWeight: 700 }}>{m.measured}</td>
+                    <td className="mono tabular" style={{ color: "#475569" }}>{m.target}</td>
                     <td><span className={`badge ${m.passed ? "b-teal" : "b-amber"}`}>{m.passed ? "PASS" : "CHECK"}</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="surface-inset" style={{ fontSize: 11.5, color: "#94a3b8", lineHeight: 1.5 }}>
+          <div className="surface-inset" style={{ fontSize: 12, color: "#475569", lineHeight: 1.55 }}>
             <div>
-              <strong style={{ color: "#e2e8f0" }}>Tier 3 Public Check (example.com):</strong> {benchmarks.public_domain_check}
+              <strong style={{ color: "#0f172a" }}>Tier 3 Public Check (example.com):</strong> {benchmarks.public_domain_check}
             </div>
             <div style={{ marginTop: 4 }}>
-              <strong style={{ color: "#e2e8f0" }}>AWS Deployment Readiness:</strong> Serverless SAM template for Mumbai (<span className="mono">ap-south-1</span>), zero NAT Gateway / OpenSearch cost traps.
+              <strong style={{ color: "#0f172a" }}>AWS Deployment Readiness:</strong> Serverless SAM template for Mumbai (<span className="mono">ap-south-1</span>), zero NAT Gateway / OpenSearch cost traps.
             </div>
           </div>
         </>

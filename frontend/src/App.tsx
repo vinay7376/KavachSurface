@@ -36,7 +36,7 @@ import {
 } from "./api";
 import { EvidenceDrawer } from "./components/EvidenceDrawer";
 import type { DrawerPayload } from "./components/EvidenceDrawer";
-import { DashboardSkeleton, MotionSection } from "./components/UiPrimitives";
+import { DashboardSkeleton, MotionSection, PillSelect } from "./components/UiPrimitives";
 import { OverviewScreen } from "./components/screens/OverviewScreen";
 import type { InventoryTab, NavSection } from "./components/screens/OverviewScreen";
 import { GraphScreen } from "./components/screens/GraphScreen";
@@ -395,14 +395,14 @@ export function App() {
       extraSection:
         d.cname_validation_chain.length > 0 ? (
           <div>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: "#fcd34d", textTransform: "uppercase", marginBottom: 6 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: "#b45309", textTransform: "uppercase", marginBottom: 6 }}>
               5-Step Dangling CNAME Validation Chain
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {d.cname_validation_chain.map((st, idx) => (
-                <div key={idx} className="surface-inset" style={{ fontSize: 11.5 }}>
-                  <strong style={{ color: "#22d3ee" }}>{st.step}</strong> <span className="badge b-gray">{st.status}</span>
-                  <div style={{ color: "#cbd5e1", marginTop: 3 }}>{st.detail}</div>
+                <div key={idx} className="surface-inset" style={{ fontSize: 12 }}>
+                  <strong style={{ color: "#2563eb" }}>{st.step}</strong> <span className="badge b-gray">{st.status}</span>
+                  <div style={{ color: "#334155", marginTop: 3 }}>{st.detail}</div>
                 </div>
               ))}
             </div>
@@ -441,17 +441,17 @@ export function App() {
         aria-hidden="true"
       />
 
-      {/* LEFT COMMAND RAIL */}
+      {/* DARK EXECUTIVE BANKING SIDEBAR RAIL */}
       <aside className={`soc-rail ${mobileNavOpen ? "mobile-open" : ""}`} aria-label="Primary Navigation">
         <div>
           <div className="rail-brand">
             <div className="rail-brand-left">
               <div className="rail-logo">
-                <Shield size={17} color="#22d3ee" />
+                <Shield size={18} color="#ffffff" />
               </div>
               <div>
-                <div style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-0.02em" }}>KavachSurface</div>
-                <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 600 }}>EASM &amp; Supply-Chain SOC</div>
+                <div style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.02em", color: "#ffffff" }}>KavachSurface</div>
+                <div style={{ fontSize: 10.5, color: "#94a3b8", fontWeight: 600 }}>Banking Cyber Defense</div>
               </div>
             </div>
             <button
@@ -526,19 +526,18 @@ export function App() {
         </div>
 
         <div className="scope-seal">
-          <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#6ee7b7", fontWeight: 700, marginBottom: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, color: "#34d399", fontWeight: 700, marginBottom: 4 }}>
             <span className="beacon-dot" />
             PASSIVE SCOPE GATE ARMED
           </div>
-          <div style={{ color: "#94a3b8", lineHeight: 1.4 }}>
+          <div style={{ color: "#cbd5e1", lineHeight: 1.4 }}>
             Strict allowlist enforcement, zero brute-force probing, explicit Unknowns preserved.
           </div>
         </div>
       </aside>
 
-      {/* MAIN WORKSPACE */}
+      {/* CRISP LIGHT SWISS WORKSPACE */}
       <div className="soc-main">
-        {/* TOP TELEMETRY RIBBON */}
         <header className="telemetry-ribbon">
           <div className="topbar-group">
             <button
@@ -550,27 +549,25 @@ export function App() {
               <Menu size={15} />
             </button>
 
-            <select
-              className="select-field mono"
-              aria-label="Select authorised target domain"
+            <PillSelect
+              prefix="Target"
+              ariaLabel="Select authorised target domain"
+              mono
               value={target}
-              onChange={(e) => {
-                setTarget(e.target.value);
+              options={allowlist.map((a) => ({ value: a.domain, label: a.domain }))}
+              onChange={(val) => {
+                setTarget(val);
                 setHighlightedPath(null);
-                void loadTarget(e.target.value);
+                void loadTarget(val);
               }}
-            >
-              {allowlist.map((a) => (
-                <option key={a.domain} value={a.domain}>
-                  {a.domain} ({a.mode})
-                </option>
-              ))}
-            </select>
+            />
 
             {snapshot && (
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span className="badge b-cyan mono">{snapshot.snapshot_id}</span>
-                <span className="badge b-gray">{snapshot.ai_ablation?.llm_provider || "hybrid-ml"}</span>
+                <span className="badge b-blue mono">{snapshot.snapshot_id}</span>
+                <span className="badge b-gray">
+                  {snapshot.ai_ablation?.llm_provider === "deterministic-rules" ? "Math+Rules" : (snapshot.ai_ablation?.llm_provider || "Hybrid AI")}
+                </span>
               </div>
             )}
           </div>
@@ -582,24 +579,21 @@ export function App() {
 
             {target === "finbank-demo.local" && (
               <button type="button" className="btn btn-amber" disabled={loading} onClick={() => handleRunScan(true)}>
-                <Zap size={13} /> Inject Weekend Drift
+                <Zap size={13} /> Inject Drift
               </button>
             )}
 
             {snapshot && snapshot.assets.length > 0 && (
-              <select
-                className="select-field mono"
-                aria-label="Bind uploaded SBOM to target host"
-                title="Bind uploaded SBOM to target host"
+              <PillSelect
+                prefix="SBOM Host"
+                ariaLabel="Bind uploaded SBOM to target host"
+                title={`Bind uploaded SBOM to target host (${sbomHost})`}
+                mono
+                alignRight
                 value={sbomHost}
-                onChange={(e) => setSbomHost(e.target.value)}
-              >
-                {snapshot.assets.map((a) => (
-                  <option key={a.hostname} value={a.hostname}>
-                    Host: {a.hostname}
-                  </option>
-                ))}
-              </select>
+                options={snapshot.assets.map((a) => ({ value: a.hostname, label: a.hostname }))}
+                onChange={setSbomHost}
+              />
             )}
 
             <label className="btn" tabIndex={0}>
@@ -616,7 +610,7 @@ export function App() {
                   onClick={() => handleExportBrief("html")}
                   title="Open printable CISO & RBI Cyber Audit Brief (Save as PDF via Ctrl+P)"
                 >
-                  <FileText size={13} /> Brief (PDF)
+                  <FileText size={13} /> PDF Brief
                 </button>
                 <button
                   type="button"
@@ -636,7 +630,7 @@ export function App() {
           {errorMsg && (
             <div className="banner-error" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <ShieldAlert size={16} color="#ef4444" />
+                <ShieldAlert size={16} color="#e11d48" />
                 <span>{errorMsg}</span>
               </div>
               {/api key|authentication required|invalid api key/i.test(errorMsg) && (
@@ -666,7 +660,7 @@ export function App() {
 
           {statusMsg && !errorMsg && (
             <div className="banner-info" role="status">
-              <CheckCircle2 size={15} color="#14b8a6" />
+              <CheckCircle2 size={15} color="#059669" />
               <span>{statusMsg}</span>
             </div>
           )}

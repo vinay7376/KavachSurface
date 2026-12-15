@@ -52,14 +52,14 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, borderBottom: "1px solid var(--border-subtle)", paddingBottom: 14 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#22d3ee", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#2563eb", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                   Forensic Evidence Drawer
                 </div>
-                <h3 className="mono" style={{ fontSize: 15, fontWeight: 800, color: "#f8fafc", marginTop: 4, overflowWrap: "anywhere" }}>
+                <h3 className="mono" style={{ fontSize: 15.5, fontWeight: 800, color: "#0f172a", marginTop: 4, overflowWrap: "anywhere" }}>
                   {payload.title}
                 </h3>
                 {payload.subtitle && (
-                  <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 3 }}>{payload.subtitle}</div>
+                  <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 3 }}>{payload.subtitle}</div>
                 )}
               </div>
               <button
@@ -67,14 +67,14 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
                 className="btn"
                 onClick={onClose}
                 aria-label="Close evidence drawer"
-                style={{ padding: "0 8px", flexShrink: 0 }}
+                style={{ padding: "0 9px", flexShrink: 0 }}
               >
                 <X size={16} />
               </button>
             </div>
 
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {payload.badge && <span className="badge b-cyan">{payload.badge}</span>}
+              {payload.badge && <span className="badge b-blue">{payload.badge}</span>}
               {payload.confidence !== undefined && (
                 <span className="badge b-teal">
                   <ShieldCheck size={12} /> Confidence: {(payload.confidence * 100).toFixed(0)}%
@@ -88,7 +88,7 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
                   <div style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                     {d.label}
                   </div>
-                  <div style={{ fontSize: 12.2, color: "#e2e8f0", marginTop: 3, lineHeight: 1.45, overflowWrap: "anywhere" }}>
+                  <div style={{ fontSize: 12.5, color: "#0f172a", marginTop: 3, lineHeight: 1.45, overflowWrap: "anywhere" }}>
                     {d.value}
                   </div>
                 </div>
@@ -98,11 +98,11 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
             {payload.extraSection}
 
             <div>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
                 Raw Collected Proof ({payload.evidenceList.length})
               </div>
               {payload.evidenceList.length === 0 ? (
-                <div className="proof-box" style={{ color: "#94a3b8", display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="proof-box" style={{ color: "#cbd5e1", display: "flex", alignItems: "center", gap: 8 }}>
                   <AlertTriangle size={14} color="#f59e0b" />
                   <span>No external raw proof attached.</span>
                 </div>
@@ -110,13 +110,13 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   {payload.evidenceList.map((ev) => (
                     <div key={ev.evidence_id} className="proof-box">
-                      <div style={{ color: "#94a3b8", fontSize: 10, marginBottom: 5 }}>
+                      <div style={{ color: "#94a3b8", fontSize: 10.5, marginBottom: 5 }}>
                         [{ev.collector_source}{ev.evidence_type ? ` · ${ev.evidence_type}` : ""}] ·{" "}
                         {ev.observed_at.slice(0, 19).replace("T", " ")} UTC · Conf {(ev.confidence * 100).toFixed(0)}%
                         {ev.verification_status ? ` · ${ev.verification_status}` : ""}
                       </div>
                       {ev.source_url && (
-                        <div style={{ color: "#64748b", fontSize: 10, marginBottom: 5 }}>
+                        <div style={{ color: "#93c5fd", fontSize: 10.5, marginBottom: 5 }}>
                           Source: {ev.source_url}
                         </div>
                       )}

@@ -2,7 +2,7 @@ import React from "react";
 import { Activity } from "lucide-react";
 import type { AssetRecord, DriftEvent, ScanSnapshot, SnapshotHistoryItem } from "../../types";
 import { DriftTrendChart } from "../AnalyticsCharts";
-import { EmptyState } from "../UiPrimitives";
+import { EmptyState, PillSelect } from "../UiPrimitives";
 import type { DrawerPayload } from "../EvidenceDrawer";
 
 interface Props {
@@ -81,19 +81,19 @@ export const DriftScreen: React.FC<Props> = ({
             </button>
             {history.length >= 2 && (
               <>
-                <select
-                  className="select-field"
-                  aria-label="Select baseline snapshot for drift comparison"
+                <PillSelect
+                  prefix="Baseline"
+                  ariaLabel="Select baseline snapshot for drift comparison"
+                  mono
+                  compact
+                  alignRight
                   value={selectedBaselineId || history[history.length - 1]?.snapshot_id || ""}
-                  onChange={(e) => onSelectBaseline(e.target.value)}
-                  style={{ height: 29, fontSize: 11 }}
-                >
-                  {history.map((h) => (
-                    <option key={h.snapshot_id} value={h.snapshot_id}>
-                      Baseline: {h.snapshot_id} ({h.created_at.slice(11, 19)})
-                    </option>
-                  ))}
-                </select>
+                  options={history.map((h) => ({
+                    value: h.snapshot_id,
+                    label: `${h.snapshot_id} (${h.created_at.slice(11, 19)})`,
+                  }))}
+                  onChange={onSelectBaseline}
+                />
                 <button
                   type="button"
                   className={`subtab ${driftMode === "cumulative" ? "active" : ""}`}
@@ -110,7 +110,7 @@ export const DriftScreen: React.FC<Props> = ({
           <EmptyState
             icon={<Activity size={18} />}
             title="No Security Drifts Detected"
-            description="No changes were found compared to the selected baseline. Use Inject Weekend Drift on finbank-demo.local to test multi-vector drift detection."
+            description="No changes were found compared to the selected baseline. Use Inject Drift on finbank-demo.local to test multi-vector drift detection."
           />
         ) : (
           <div className="table-wrap">
@@ -134,8 +134,8 @@ export const DriftScreen: React.FC<Props> = ({
                   >
                     <td><span className="badge b-amber">{ev.change_type}</span></td>
                     <td className="mono" style={{ fontWeight: 600 }}>{ev.target}</td>
-                    <td className="mono" style={{ color: "#94a3b8" }}>{ev.previous_value}</td>
-                    <td className="mono" style={{ color: "#22d3ee" }}>{ev.current_value}</td>
+                    <td className="mono" style={{ color: "#64748b" }}>{ev.previous_value}</td>
+                    <td className="mono" style={{ color: "#2563eb", fontWeight: 600 }}>{ev.current_value}</td>
                     <td>
                       <span className={`badge ${ev.severity === "Critical" ? "b-red" : ev.severity === "High" ? "b-amber" : "b-blue"}`}>
                         {ev.severity}

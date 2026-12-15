@@ -48,48 +48,48 @@ export const AiSimulatorScreen: React.FC<Props> = ({
 
         {snapshot.ai_ablation && (
           <div className="surface-inset" style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 10.5, fontWeight: 700, color: "#67e8f9", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+            <div style={{ fontSize: 10.5, fontWeight: 700, color: "#1d4ed8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
               Live P0/P1 Alert Noise Ablation
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 10 }}>
               <div>
-                <div style={{ fontSize: 10, color: "#94a3b8" }}>RAW NVD MATCHES</div>
-                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800 }}>
+                <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 600 }}>RAW NVD MATCHES</div>
+                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
                   {snapshot.ai_ablation.raw_nvd_candidates}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 10, color: "#94a3b8" }}>RULES-ONLY ALERTS</div>
-                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800, color: "#f59e0b" }}>
+                <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 600 }}>RULES-ONLY ALERTS</div>
+                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800, color: "#d97706" }}>
                   {snapshot.ai_ablation.rules_only_p0_p1}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 10, color: "#94a3b8" }}>KAVACHSURFACE P0/P1</div>
-                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800, color: "#10b981" }}>
+                <div style={{ fontSize: 10.5, color: "#64748b", fontWeight: 600 }}>KAVACHSURFACE P0/P1</div>
+                <div className="mono tabular" style={{ fontSize: 20, fontWeight: 800, color: "#059669" }}>
                   {snapshot.ai_ablation.ai_triage_p0_p1}
                 </div>
               </div>
             </div>
-            <div style={{ fontSize: 11.5, color: "#cbd5e1", lineHeight: 1.45 }}>
+            <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.45 }}>
               Triage reduces immediate P0/P1 alert queue by{" "}
-              <strong style={{ color: "#22d3ee" }}>{snapshot.ai_ablation.ai_hybrid_fp_cut_pct}%</strong> (
+              <strong style={{ color: "#2563eb" }}>{snapshot.ai_ablation.ai_hybrid_fp_cut_pct}%</strong> (
               {snapshot.ai_ablation.evidence_excluded} proven Not Applicable,{" "}
               <strong>{snapshot.ai_ablation.unknown_preserved}</strong> Unknowns deferred pending validation).
             </div>
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {(snapshot.ai_ablation?.ai_tasks_active || []).map((t) => (
-            <div key={t.task} className="surface-inset" style={{ padding: "9px 11px" }}>
+            <div key={t.task} className="surface-inset" style={{ padding: "10px 12px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2, gap: 8 }}>
-                <strong style={{ fontSize: 12, color: "#f8fafc" }}>{t.task}</strong>
+                <strong style={{ fontSize: 12.5, color: "#0f172a" }}>{t.task}</strong>
                 <span className={`badge ${isRuleMode ? "b-indigo" : "b-teal"}`}>
                   {isRuleMode ? "Math+Rule" : t.status}
                 </span>
               </div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>{t.mode}</div>
+              <div style={{ fontSize: 11.5, color: "#475569" }}>{t.mode}</div>
             </div>
           ))}
         </div>
@@ -108,37 +108,37 @@ export const AiSimulatorScreen: React.FC<Props> = ({
         </div>
 
         {simResult && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 8, marginBottom: 12 }}>
-            <div className="surface-inset" style={{ padding: 9 }}>
-              <div style={{ fontSize: 9.5, color: "#94a3b8" }}>AVG RISK</div>
-              <div className="mono tabular" style={{ fontSize: 13.5, fontWeight: 800 }}>
-                <span style={{ color: "#94a3b8" }}>{simResult.before_avg_risk}</span> →{" "}
-                <span style={{ color: "#10b981" }}>{simResult.after_avg_risk}</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, marginBottom: 14 }}>
+            <div className="surface-inset" style={{ padding: 11 }}>
+              <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>AVG RISK</div>
+              <div className="mono tabular" style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>
+                <span style={{ color: "#64748b" }}>{simResult.before_avg_risk}</span> →{" "}
+                <span style={{ color: "#059669" }}>{simResult.after_avg_risk}</span>
               </div>
             </div>
-            <div className="surface-inset" style={{ padding: 9 }}>
-              <div style={{ fontSize: 9.5, color: "#94a3b8" }}>PEAK RISK</div>
-              <div className="mono tabular" style={{ fontSize: 13.5, fontWeight: 800 }}>
-                <span style={{ color: "#94a3b8" }}>{simResult.before_max_risk}</span> →{" "}
-                <span style={{ color: "#22d3ee" }}>{simResult.after_max_risk}</span>
+            <div className="surface-inset" style={{ padding: 11 }}>
+              <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>PEAK RISK</div>
+              <div className="mono tabular" style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>
+                <span style={{ color: "#64748b" }}>{simResult.before_max_risk}</span> →{" "}
+                <span style={{ color: "#2563eb" }}>{simResult.after_max_risk}</span>
               </div>
             </div>
-            <div className="surface-inset" style={{ padding: 9 }}>
-              <div style={{ fontSize: 9.5, color: "#94a3b8" }}>P0s MITIGATED</div>
-              <div className="mono tabular" style={{ fontSize: 13.5, fontWeight: 800, color: "#10b981" }}>
+            <div className="surface-inset" style={{ padding: 11 }}>
+              <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>P0s MITIGATED</div>
+              <div className="mono tabular" style={{ fontSize: 15, fontWeight: 800, color: "#059669", marginTop: 2 }}>
                 {simResult.p0_mitigated}
               </div>
             </div>
-            <div className="surface-inset" style={{ padding: 9 }}>
-              <div style={{ fontSize: 9.5, color: "#94a3b8" }}>PATHS BROKEN</div>
-              <div className="mono tabular" style={{ fontSize: 13.5, fontWeight: 800, color: "#22d3ee" }}>
+            <div className="surface-inset" style={{ padding: 11 }}>
+              <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>PATHS BROKEN</div>
+              <div className="mono tabular" style={{ fontSize: 15, fontWeight: 800, color: "#2563eb", marginTop: 2 }}>
                 {simResult.paths_eliminated}
               </div>
             </div>
           </div>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 7, marginBottom: 14 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
           {controls.map((c) => {
             const checked = selectedControls.includes(c.id);
             return (
@@ -147,11 +147,11 @@ export const AiSimulatorScreen: React.FC<Props> = ({
                   type="checkbox"
                   checked={checked}
                   onChange={() => onToggleControl(c.id)}
-                  style={{ marginTop: 3, accentColor: "#22d3ee" }}
+                  style={{ marginTop: 3, accentColor: "#2563eb" }}
                 />
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "#f8fafc" }}>{c.title}</div>
-                  <div style={{ fontSize: 11, color: "#94a3b8" }}>{c.detail}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{c.title}</div>
+                  <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>{c.detail}</div>
                 </div>
               </label>
             );
@@ -171,8 +171,8 @@ export const AiSimulatorScreen: React.FC<Props> = ({
                       <td className="mono">{a.hostname}</td>
                       <td><span className="badge b-gray">{a.environment}</span></td>
                       <td className="mono tabular">{a.before_risk}</td>
-                      <td className="mono tabular" style={{ color: "#10b981", fontWeight: 700 }}>{a.after_risk}</td>
-                      <td className="mono tabular" style={{ color: a.delta < 0 ? "#22d3ee" : "#64748b" }}>{a.delta}</td>
+                      <td className="mono tabular" style={{ color: "#059669", fontWeight: 700 }}>{a.after_risk}</td>
+                      <td className="mono tabular" style={{ color: a.delta < 0 ? "#2563eb" : "#64748b", fontWeight: 700 }}>{a.delta}</td>
                     </tr>
                   ))}
                 </tbody>
