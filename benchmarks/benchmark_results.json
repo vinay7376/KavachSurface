@@ -1,0 +1,81 @@
+{
+  "generated_at": "2026-12-15T08:46:26.534280+00:00",
+  "runtime_ms": 42.2,
+  "public_domain_check": "OK (6 host(s), 0 3rd-party)",
+  "cve_counts": {
+    "total_raw_candidates": 19,
+    "actionable_applicable_or_likely": 5,
+    "potentially_applicable": 0,
+    "unknown_requires_validation": 13,
+    "not_applicable_evidence_supported": 1,
+    "proven_fp_excluded_pct": 5.3
+  },
+  "metrics": [
+    {
+      "name": "Synthetic Host Recall (All 6 Envs)",
+      "measured": "100.0%",
+      "target": "\u2265 95.0%",
+      "passed": true
+    },
+    {
+      "name": "Shadow Attribution Precision",
+      "measured": "100.0%",
+      "target": "\u2265 90.0%",
+      "passed": true
+    },
+    {
+      "name": "6-Class Environment Accuracy",
+      "measured": "100.0%",
+      "target": "\u2265 90.0%",
+      "passed": true
+    },
+    {
+      "name": "Passive API Route Recall",
+      "measured": "100.0%",
+      "target": "\u2265 85.0%",
+      "passed": true
+    },
+    {
+      "name": "Tech & Version CPE Match",
+      "measured": "100.0%",
+      "target": "\u2265 85.0%",
+      "passed": true
+    },
+    {
+      "name": "Immediate P0/P1 Queue Cut (Defers Unknowns)",
+      "measured": "73.7%",
+      "target": "\u2265 60.0%",
+      "passed": true
+    },
+    {
+      "name": "Third-Party & OSS Proof Linkage",
+      "measured": "100.0%",
+      "target": "100.0%",
+      "passed": true
+    },
+    {
+      "name": "Risk Prioritisation Rank Match",
+      "measured": "1.00",
+      "target": "\u2265 0.85",
+      "passed": true
+    },
+    {
+      "name": "AI Hybrid Delta vs Rules-Only",
+      "measured": "+73.7%",
+      "target": "> +0.0%",
+      "passed": true
+    },
+    {
+      "name": "Injected Drift & Version Recall",
+      "measured": "100.0%",
+      "target": "100.0%",
+      "passed": true
+    },
+    {
+      "name": "Allowlist Scope Gate Enforcement",
+      "measured": "100% Blocked",
+      "target": "100% Blocked",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Python & Virtualenv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node & Frontend Build
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Local SQLite DBs, Runtime Caches & Logs
+*.db
+*.sqlite
+*.sqlite3
+backend/data/*.db
+backend/data/threat_cache.json
+benchmarks/bench_temp.db
+*.log
+
+# Secrets & Environment Files (Never commit!)
+.env
+.env.*
+!.env.example
+
+# AWS SAM / Build Artifacts
+.aws-sam/
+v2_build/

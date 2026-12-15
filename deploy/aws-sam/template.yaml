@@ -1,0 +1,135 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  KavachSurface — Serverless AWS Mumbai (ap-south-1) Deployment Blueprint (NOT YET DEPLOYED).
+  Compliant with AU Bank / Searce Participant Guide guardrails:
+  - Mumbai region only (ap-south-1)
+  - Zero NAT Gateways, zero OpenSearch Serverless, zero EC2/RDS/EKS hourly traps
+  - On-demand DynamoDB + Encrypted Private S3 + Lambda + HTTP API + On-Demand Bedrock
+  - CloudWatch Logs retention capped at 7 days
+  - Secrets sourced from SSM Parameter Store (SecureString), never hardcoded
+  - Owner & Project tags applied on every resource
+
+Parameters:
+  OwnerName:
+    Type: String
+    Default: Vinay Pal
+  ProjectName:
+    Type: String
+    Default: KavachSurface
+  LlmProvider:
+    Type: String
+    Default: bedrock
+    AllowedValues: [bedrock, openai, none]
+  AllowedOrigins:
+    Type: String
+    Default: https://localhost:5173
+  ApiKeySsmParam:
+    Type: String
+    Default: /kavachsurface/api-key
+
+Resources:
+  SnapshotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: kavachsurface-snapshots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: target_domain
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+        - AttributeName: snapshot_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: target_domain
+          KeyType: HASH
+        - AttributeName: created_at
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: SnapshotIdIndex
+          KeySchema:
+            - AttributeName: snapshot_id
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Owner
+          Value: !Ref OwnerName
+        - Key: Project
+          Value: !Ref ProjectName
+
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Owner
+          Value: !Ref OwnerName
+        - Key: Project
+          Value: !Ref ProjectName
+
+  KavachApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProjectName}-api"
+      RetentionInDays: 7
+      Tags:
+        - Key: Owner
+          Value: !Ref OwnerName
+        - Key: Project
+          Value: !Ref ProjectName
+
+  KavachApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: KavachApiLogGroup
+    Properties:
+      FunctionName: !Sub "${ProjectName}-api"
+      Runtime: python3.10
+      Handler: app.main.handler
+      CodeUri: ../../backend/
+      MemorySize: 512
+      Timeout: 30
+      Environment:
+        Variables:
+          KAVACH_LLM_PROVIDER: !Ref LlmProvider
+          KAVACH_ALLOWED_ORIGINS: !Ref AllowedOrigins
+          KAVACH_API_KEY_SSM_PARAM: !Ref ApiKeySsmParam
+          SNAPSHOTS_TABLE: !Ref SnapshotsTable
+          EVIDENCE_BUCKET: !Ref EvidenceBucket
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SnapshotsTable
+        - S3CrudPolicy:
+            BucketName: !Ref EvidenceBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/kavachsurface/*"
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+      Tags:
+        Owner: !Ref OwnerName
+        Project: !Ref ProjectName
+      Events:
+        ApiProxy:
+          Type: HttpApi
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiEndpoint:
+    Description: HTTP API endpoint URL in ap-south-1
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"

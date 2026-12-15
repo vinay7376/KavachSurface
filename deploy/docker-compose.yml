@@ -1,0 +1,31 @@
+services:
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      - KAVACH_API_KEY=${KAVACH_API_KEY:?Set KAVACH_API_KEY in .env or shell before starting Docker Compose}
+      - KAVACH_ALLOWED_ORIGINS=${KAVACH_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      - KAVACH_LLM_PROVIDER=${KAVACH_LLM_PROVIDER:-none}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - NVD_API_KEY=${NVD_API_KEY:-}
+    volumes:
+      - ../backend/data:/app/data
+      - ../benchmarks:/benchmarks
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_KAVACH_API_KEY=${KAVACH_API_KEY:?Set KAVACH_API_KEY in .env or shell before starting Docker Compose}
+      - VITE_API_PROXY_TARGET=http://backend:8000
+    volumes:
+      - ../frontend:/app
+    depends_on:
+      - backend
