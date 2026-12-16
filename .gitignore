@@ -27,3 +27,13 @@ benchmarks/bench_temp.db
 # AWS SAM / Build Artifacts
 .aws-sam/
 v2_build/
+
+# Local Deck & Scratch Scripts (Not part of app codebase)
+poc_output/
+poc_easm.py
+build_deck.py
+build_deck_v2.py
+generate_visuals.py
+*.pptx
+AUreka_UC4_Idea_Submission.pdf
+KavachSurface_AUreka_UC4_Submission.pdf

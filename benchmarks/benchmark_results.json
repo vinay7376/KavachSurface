@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-15T08:46:26.534280+00:00",
-  "runtime_ms": 42.2,
+  "generated_at": "2026-12-16T13:38:15.674171+00:00",
+  "runtime_ms": 68.8,
   "public_domain_check": "OK (6 host(s), 0 3rd-party)",
   "cve_counts": {
     "total_raw_candidates": 19,
