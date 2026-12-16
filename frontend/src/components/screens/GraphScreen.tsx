@@ -1,9 +1,10 @@
 import React from "react";
-import { ArrowRight, Network } from "lucide-react";
+import { ArrowRight, Network, ShieldAlert, X } from "lucide-react";
 import type { AttackPath, ScanSnapshot } from "../../types";
 import { AttackGraph } from "../AttackGraph";
 import { ThreatTopology3D } from "../ThreatTopology3D";
 import { EmptyState } from "../UiPrimitives";
+import { buildGraphNodeDrawerPayload } from "../EvidenceDrawer";
 import type { DrawerPayload } from "../EvidenceDrawer";
 
 interface Props {
@@ -16,6 +17,15 @@ interface Props {
   onSelectGraphNode: (drawer: DrawerPayload) => void;
 }
 
+function formatHopLabel(raw: string): string {
+  const clean = raw.replace(/^(org|host|dep|cve|api):/, "");
+  const slashIdx = clean.indexOf("/");
+  if (slashIdx > 0 && clean.includes(".")) {
+    return clean.slice(slashIdx);
+  }
+  return clean;
+}
+
 export const GraphScreen: React.FC<Props> = ({
   snapshot,
   graphMode,
@@ -26,36 +36,17 @@ export const GraphScreen: React.FC<Props> = ({
   onSelectGraphNode,
 }) => {
   const handleNodeSelect = (node: Record<string, any>) => {
-    const evIds: string[] = node.evidence_ids || [];
-    onSelectGraphNode({
-      title: String(node.label || node.id),
-      subtitle: `Node Kind: ${node.kind}`,
-      confidence: node.confidence,
-      badge: node.state || node.env || node.dep_kind || node.kind,
-      details: [
-        {
-          label: "Node Telemetry",
-          value: JSON.stringify({
-            env: node.env,
-            role: node.role,
-            risk: node.risk,
-            auth: node.auth,
-            cname_status: node.cname_status,
-          }),
-        },
-      ],
-      evidenceList: evIds.map((id) => snapshot.evidence_store[id]).filter(Boolean),
-    });
+    onSelectGraphNode(buildGraphNodeDrawerPayload(snapshot, node));
   };
 
   return (
     <div className="split-graph">
       <div className="surface">
-        <div className="surface-head">
+        <div className="surface-head" style={{ marginBottom: 14 }}>
           <div>
-            <div className="surface-title">Interactive Attack Surface &amp; Supply-Chain Graph</div>
+            <div className="surface-title">Attack Surface &amp; Supply-Chain Topology</div>
             <div className="surface-sub">
-              Switch cleanly between live 3D Cyber-Twin Orbit &amp; 2D Interactive Pan/Zoom DAG
+              Explore live orbital relationships in 3D or trace step-by-step exposure paths in the 2D DAG
             </div>
           </div>
           <div className="subtabs" role="tablist" aria-label="Graph Visualization Mode">
@@ -96,69 +87,142 @@ export const GraphScreen: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="surface" style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: 700, overflowY: "auto" }}>
-        <div className="surface-head" style={{ marginBottom: 4 }}>
-          <div className="surface-title">Attack Paths ({snapshot.attack_paths.length})</div>
-          <span className="badge b-red">Click to Trace</span>
+      {/* Attack Paths Side Panel — Automatically Stretches to Match Left Card Height */}
+      <div className="surface split-graph-paths-panel">
+        <div className="surface-head" style={{ marginBottom: 2 }}>
+          <div>
+            <div className="surface-title">Prioritised Attack Paths ({snapshot.attack_paths.length})</div>
+            <div className="surface-sub">Click any path below to isolate its kill chain on the graph</div>
+          </div>
+          {highlightedPath ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-amber"
+              onClick={onClearHighlight}
+              title="Clear highlighted attack path"
+            >
+              <X size={12} /> Tracing
+            </button>
+          ) : (
+            <span className="badge b-cyan">Interactive</span>
+          )}
         </div>
-        {snapshot.attack_paths.length === 0 ? (
-          <EmptyState
-            icon={<Network size={18} />}
-            title="No High-Risk Attack Paths"
-            description="No exploitable exposure chains or supply-chain paths were flagged for this target snapshot."
-          />
-        ) : (
-          snapshot.attack_paths.map((p) => {
-            const active = highlightedPath?.path_id === p.path_id;
-            const sevAccent = p.severity === "Critical" ? "#e11d48" : p.severity === "High" ? "#d97706" : "#2563eb";
-            const hops = p.nodes.map((n) => n.replace(/^(org|host|dep|cve|api):/, ""));
-            return (
-              <button
-                type="button"
-                key={p.path_id}
-                onClick={() => onTogglePath(p)}
-                className="surface-inset interactive-card"
-                style={{
-                  textAlign: "left",
-                  cursor: "pointer",
-                  borderColor: active ? "#2563eb" : "var(--border-subtle)",
-                  borderLeft: `3px solid ${active ? "#2563eb" : sevAccent}`,
-                  background: active ? "#eff6ff" : "#f8fafc",
-                  padding: "12px 13px",
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 5, gap: 8 }}>
-                  <strong style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.35 }}>{p.title}</strong>
-                  <span className={`badge ${p.severity === "Critical" ? "b-red" : p.severity === "High" ? "b-amber" : "b-blue"}`}>
-                    {p.severity}
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "#475569", marginBottom: 8, lineHeight: 1.45 }}>{p.ai_explanation}</div>
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
-                  {hops.map((hop, idx) => (
-                    <React.Fragment key={`${hop}-${idx}`}>
+
+        <div className="split-graph-paths-scroll">
+          {snapshot.attack_paths.length === 0 ? (
+            <EmptyState
+              icon={<Network size={18} />}
+              title="No High-Risk Attack Paths"
+              description="No exploitable exposure chains or supply-chain paths were flagged for this target snapshot."
+            />
+          ) : (
+            snapshot.attack_paths.map((p, pIdx) => {
+              const active = highlightedPath?.path_id === p.path_id;
+              const sevColor = p.severity === "Critical" ? "#F05252" : p.severity === "High" ? "#F5A524" : "#38BDF8";
+              return (
+                <button
+                  type="button"
+                  key={p.path_id}
+                  onClick={() => onTogglePath(p)}
+                  className="surface-inset interactive-card"
+                  style={{
+                    textAlign: "left",
+                    cursor: "pointer",
+                    borderColor: active ? "#12B8A6" : "rgba(154, 175, 193, 0.16)",
+                    borderRadius: 12,
+                    background: active ? "rgba(18, 184, 166, 0.14)" : "#101C2E",
+                    padding: "13px 14px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 9,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                       <span
-                        className="mono"
                         style={{
-                          fontSize: 10.5,
-                          padding: "2px 6px",
-                          borderRadius: 5,
-                          background: "#ffffff",
-                          border: "1px solid #cbd5e1",
-                          color: "#1e293b",
-                          fontWeight: 600,
+                          width: 8,
+                          height: 8,
+                          borderRadius: "50%",
+                          background: active ? "#12B8A6" : sevColor,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "#9AAFC1" }}>
+                        PATH {String(pIdx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="mono tabular" style={{ fontSize: 10.5, color: "#6C8399" }}>
+                        · {Math.round(p.confidence * 100)}% conf
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span className="path-hover-cue mono" style={{ fontSize: 10.5, fontWeight: 700 }}>
+                        {active ? "Active" : "Trace →"}
+                      </span>
+                      <span className={`badge ${p.severity === "Critical" ? "b-red" : p.severity === "High" ? "b-amber" : "b-cyan"}`}>
+                        {p.severity}
+                      </span>
+                    </div>
+                  </div>
+
+                  <strong style={{ fontSize: 13.5, color: "#E8F0F6", lineHeight: 1.35 }}>{p.title}</strong>
+
+                  <div style={{ fontSize: 12, color: "#9AAFC1", lineHeight: 1.48 }}>{p.ai_explanation}</div>
+
+                  {p.blast_radius_summary &&
+                    p.blast_radius_summary.trim() !== p.ai_explanation?.trim() && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: 6,
+                          fontSize: 11.5,
+                          color: "#CBD5E1",
+                          background: "rgba(23, 42, 61, 0.72)",
+                          borderRadius: 8,
+                          padding: "6px 9px",
                         }}
                       >
-                        {hop}
-                      </span>
-                      {idx < hops.length - 1 && <ArrowRight size={10} color="#94a3b8" />}
-                    </React.Fragment>
-                  ))}
-                </div>
-              </button>
-            );
-          })
-        )}
+                        <ShieldAlert size={13} color={sevColor} style={{ marginTop: 1, flexShrink: 0 }} />
+                        <span>{p.blast_radius_summary}</span>
+                      </div>
+                    )}
+
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, paddingTop: 4 }}>
+                    {p.nodes.map((rawHop, idx) => {
+                      const fullLabel = rawHop.replace(/^(org|host|dep|cve|api):/, "");
+                      const shortLabel = formatHopLabel(rawHop);
+                      return (
+                        <React.Fragment key={`${rawHop}-${idx}`}>
+                          <span
+                            className="mono"
+                            title={fullLabel}
+                            style={{
+                              fontSize: 10.5,
+                              padding: "3px 9px",
+                              borderRadius: 9999,
+                              background: active ? "rgba(18, 184, 166, 0.18)" : "#172A3D",
+                              border: active ? "1px solid rgba(18, 184, 166, 0.45)" : "1px solid rgba(154, 175, 193, 0.22)",
+                              color: active ? "#5EEAD4" : "#E8F0F6",
+                              fontWeight: 600,
+                              maxWidth: "100%",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {shortLabel}
+                          </span>
+                          {idx < p.nodes.length - 1 && <ArrowRight size={11} color="#6C8399" />}
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
       </div>
     </div>
   );

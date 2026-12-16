@@ -3,15 +3,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Check, ChevronDown, Info } from "lucide-react";
 
 export function riskColor(score: number): string {
-  if (score >= 75) return "#e11d48";
-  if (score >= 55) return "#d97706";
-  return "#0284c7";
+  if (score >= 75) return "#F05252";
+  if (score >= 55) return "#F5A524";
+  return "#38BDF8";
 }
 
 export function cveBadgeClass(state: string): string {
   if (state === "Applicable") return "b-red";
   if (state === "Likely Applicable" || state === "Potentially Applicable") return "b-amber";
-  if (state.startsWith("Unknown")) return "b-indigo";
+  if (state.startsWith("Unknown")) return "b-cyan";
   return "b-teal";
 }
 
@@ -29,6 +29,7 @@ export const PillSelect: React.FC<{
   mono?: boolean;
   alignRight?: boolean;
   compact?: boolean;
+  fullWidth?: boolean;
   title?: string;
 }> = ({
   prefix,
@@ -39,6 +40,7 @@ export const PillSelect: React.FC<{
   mono = false,
   alignRight = false,
   compact = false,
+  fullWidth = false,
   title,
 }) => {
   const [open, setOpen] = useState(false);
@@ -65,7 +67,7 @@ export const PillSelect: React.FC<{
   const activeOpt = options.find((o) => o.value === value);
 
   return (
-    <div ref={rootRef} style={{ position: "relative", display: "inline-block" }}>
+    <div ref={rootRef} className={`pill-select-wrap ${fullWidth ? "full-width" : ""}`}>
       <button
         type="button"
         className="pill-select-trigger"
@@ -77,12 +79,12 @@ export const PillSelect: React.FC<{
         onClick={() => setOpen((o) => !o)}
       >
         <span className="pill-select-prefix">{prefix}</span>
-        <span className={mono ? "mono" : undefined} style={{ color: "#0f172a" }}>
+        <span className={`pill-select-value ${mono ? "mono" : ""}`}>
           {activeOpt?.label || value}
         </span>
         <ChevronDown
           size={13}
-          color="#64748b"
+          color="#9AAFC1"
           style={{
             transform: open ? "rotate(180deg)" : "rotate(0deg)",
             transition: "transform 0.15s ease",
@@ -118,7 +120,7 @@ export const PillSelect: React.FC<{
                   }}
                 >
                   <span>{opt.label}</span>
-                  {selected && <Check size={13} color="#2563eb" />}
+                  {selected && <Check size={13} color="#12B8A6" />}
                 </button>
               );
             })}
@@ -152,18 +154,17 @@ export const StatCard: React.FC<{
   valueColor?: string;
   monoMeta?: boolean;
   onClick?: () => void;
-}> = ({ label, value, meta, icon, accentColor = "#2563eb", valueColor, monoMeta = false, onClick }) => (
+}> = ({ label, value, meta, icon, accentColor = "#12B8A6", valueColor, monoMeta = false, onClick }) => (
   <motion.button
     type="button"
     className="q5-card"
-    style={{ borderTopColor: accentColor }}
     onClick={onClick}
     whileHover={{ y: -2 }}
     transition={{ duration: 0.14 }}
   >
     <div className="q5-top">
       <div className="q5-label">{label}</div>
-      <div className="q5-icon" style={{ color: accentColor, background: `${accentColor}14` }}>
+      <div className="q5-icon" style={{ color: accentColor, background: `${accentColor}1E` }}>
         {icon || <ArrowUpRight size={14} />}
       </div>
     </div>
@@ -174,7 +175,7 @@ export const StatCard: React.FC<{
       <div className={`q5-meta ${monoMeta ? "mono" : ""}`} title={meta}>
         {meta}
       </div>
-      <ArrowUpRight size={13} color="#94a3b8" style={{ flexShrink: 0 }} />
+      <ArrowUpRight size={13} color="#6C8399" style={{ flexShrink: 0 }} />
     </div>
   </motion.button>
 );
@@ -186,7 +187,16 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
 }> = ({ icon, title, description, action }) => (
   <div className="surface-inset" style={{ textAlign: "center", padding: "36px 22px" }}>
-    <div style={{ display: "inline-flex", padding: 11, borderRadius: 10, background: "#eff6ff", color: "#2563eb", marginBottom: 12 }}>
+    <div
+      style={{
+        display: "inline-flex",
+        padding: 11,
+        borderRadius: 10,
+        background: "rgba(18, 184, 166, 0.14)",
+        color: "#12B8A6",
+        marginBottom: 12,
+      }}
+    >
       {icon}
     </div>
     <div className="surface-title" style={{ marginBottom: 5 }}>{title}</div>
@@ -197,7 +207,7 @@ export const EmptyState: React.FC<{
 
 export const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
   <span className="tooltip-wrap" tabIndex={0} aria-label={text}>
-    <Info size={14} color="#64748b" />
+    <Info size={14} color="#9AAFC1" />
     <span className="tooltip-text">{text}</span>
   </span>
 );

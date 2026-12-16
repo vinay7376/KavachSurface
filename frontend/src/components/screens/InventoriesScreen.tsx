@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, Trash2 } from "lucide-react";
+import { AlertTriangle, EyeOff, Search, Trash2 } from "lucide-react";
 import type {
   AssetRecord,
   CveFinding,
@@ -56,28 +56,37 @@ export const InventoriesScreen: React.FC<Props> = ({
   onDeleteSbom,
 }) => {
   const qLower = searchQuery.trim().toLowerCase();
-  const hostEnvMap = new Map(snapshot.assets.map((a) => [a.hostname, a.environment]));
+  const hostMap = new Map(snapshot.assets.map((a) => [a.hostname, a]));
+
+  const matchesHostEnv = (hostname?: string, assetObj?: AssetRecord) => {
+    const a = assetObj || (hostname ? hostMap.get(hostname) : undefined);
+    if (envFilter === "ALL") return true;
+    if (envFilter === "NON_PROD") {
+      return a ? a.is_exposed_non_prod : false;
+    }
+    return a?.environment === envFilter;
+  };
 
   const filteredAssets = snapshot.assets.filter((a) => {
-    const matchEnv = envFilter === "ALL" || a.environment === envFilter;
+    const matchEnv = matchesHostEnv(a.hostname, a);
     const matchQ = !qLower || a.hostname.toLowerCase().includes(qLower) || a.asset_role.toLowerCase().includes(qLower);
     return matchEnv && matchQ;
   });
 
   const filteredApis = snapshot.apis.filter((a) => {
-    const matchEnv = envFilter === "ALL" || hostEnvMap.get(a.host) === envFilter;
+    const matchEnv = matchesHostEnv(a.host);
     const matchQ = !qLower || `${a.host}${a.path}`.toLowerCase().includes(qLower);
     return matchEnv && matchQ;
   });
 
   const filteredTech = snapshot.technologies.filter((t) => {
-    const matchEnv = envFilter === "ALL" || hostEnvMap.get(t.host) === envFilter;
+    const matchEnv = matchesHostEnv(t.host);
     const matchQ = !qLower || `${t.host} ${t.product} ${t.cpe}`.toLowerCase().includes(qLower);
     return matchEnv && matchQ;
   });
 
   const filteredCves = snapshot.cves.filter((c) => {
-    const matchEnv = envFilter === "ALL" || hostEnvMap.get(c.host) === envFilter;
+    const matchEnv = matchesHostEnv(c.host);
     const matchState = cveFilter === "ALL" || c.applicability_state === cveFilter;
     const matchQ = !qLower || `${c.cve_id} ${c.host}`.toLowerCase().includes(qLower);
     return matchEnv && matchState && matchQ;
@@ -88,6 +97,8 @@ export const InventoriesScreen: React.FC<Props> = ({
   );
 
   const shadowRows = filteredAssets.filter((a) => a.is_shadow || a.is_exposed_non_prod);
+  const allShadowCount = snapshot.assets.filter((a) => a.is_shadow).length;
+  const allNonProdCount = snapshot.assets.filter((a) => a.is_exposed_non_prod).length;
 
   const tabItems: Array<[InventoryTab, string]> = [
     ["assets", `1. Assets (${snapshot.assets.length})`],
@@ -132,7 +143,7 @@ export const InventoriesScreen: React.FC<Props> = ({
 
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <div style={{ position: "relative" }}>
-            <Search size={14} color="#64748b" style={{ position: "absolute", left: 10, top: 10, pointerEvents: "none" }} />
+            <Search size={14} color="#9AAFC1" style={{ position: "absolute", left: 13, top: 11, pointerEvents: "none" }} />
             <input
               type="text"
               className="input-field"
@@ -140,7 +151,7 @@ export const InventoriesScreen: React.FC<Props> = ({
               placeholder="Filter host, CVE, API, dep..."
               value={searchQuery}
               onChange={(e) => onChangeSearch(e.target.value)}
-              style={{ paddingLeft: 32, width: 225 }}
+              style={{ paddingLeft: 35, width: 235 }}
             />
           </div>
           {invTab !== "deps" && (
@@ -151,6 +162,7 @@ export const InventoriesScreen: React.FC<Props> = ({
               value={envFilter}
               options={[
                 { value: "ALL", label: "All 6 Environments" },
+                { value: "NON_PROD", label: `Exposed Non-Prod (${allNonProdCount})` },
                 ...["Production", "UAT", "QA", "Development", "Testing", "Sandbox"].map((env) => ({ value: env, label: env })),
               ]}
               onChange={onChangeEnv}
@@ -175,10 +187,10 @@ export const InventoriesScreen: React.FC<Props> = ({
                     onClick={() => onOpenAssetDrawer(a)}
                     onKeyDown={(e) => rowKeyActivate(e, () => onOpenAssetDrawer(a))}
                   >
-                    <td className="mono" style={{ fontWeight: 600 }}>{a.hostname}</td>
+                    <td className="mono" style={{ fontWeight: 600, color: "#E8F0F6" }}>{a.hostname}</td>
                     <td><span className="badge b-gray">{a.asset_role}</span></td>
-                    <td><span className={`badge ${a.environment === "Production" ? "b-blue" : "b-red"}`}>{a.environment}</span></td>
-                    <td className="mono tabular">{a.historical_urls_count} URLs</td>
+                    <td><span className={`badge ${a.environment === "Production" ? "b-cyan" : "b-red"}`}>{a.environment}</span></td>
+                    <td className="mono tabular" style={{ color: "#9AAFC1" }}>{a.historical_urls_count} URLs</td>
                     <td>{a.is_shadow ? <span className="badge b-amber">Shadow</span> : <span className="badge b-teal">Known</span>}</td>
                     <td className="mono tabular">{a.attribution_score}</td>
                     <td className="mono tabular" style={{ fontWeight: 700 }}>
@@ -209,12 +221,12 @@ export const InventoriesScreen: React.FC<Props> = ({
                     onClick={() => onOpenAssetDrawer(a)}
                     onKeyDown={(e) => rowKeyActivate(e, () => onOpenAssetDrawer(a))}
                   >
-                    <td className="mono" style={{ fontWeight: 600 }}>{a.hostname}</td>
-                    <td className="mono tabular">{a.ip_addresses.join(", ") || "CNAME"} · [{a.open_ports.join(", ") || "443"}]</td>
-                    <td>{a.asn || "N/A"} · {a.asn_org || "External"}</td>
+                    <td className="mono" style={{ fontWeight: 600, color: "#E8F0F6" }}>{a.hostname}</td>
+                    <td className="mono tabular" style={{ color: "#9AAFC1" }}>{a.ip_addresses.join(", ") || "CNAME"} · [{a.open_ports.join(", ") || "443"}]</td>
+                    <td style={{ color: "#E8F0F6" }}>{a.asn || "N/A"} · {a.asn_org || "External"}</td>
                     <td>{a.cdn_waf ? <span className="badge b-teal">{a.cdn_waf}</span> : <span className="badge b-red">No WAF Edge</span>}</td>
                     <td className="mono" style={{ fontSize: 11.5 }}>
-                      <span>{a.email_security || "N/A"}</span>
+                      <span style={{ color: "#9AAFC1" }}>{a.email_security || "N/A"}</span>
                       {a.security_headers_grade && (
                         <span
                           className={`badge ${a.security_headers_grade.startsWith("A") ? "b-teal" : a.security_headers_grade.startsWith("B") ? "b-amber" : "b-red"}`}
@@ -224,7 +236,7 @@ export const InventoriesScreen: React.FC<Props> = ({
                         </span>
                       )}
                     </td>
-                    <td className="mono tabular">
+                    <td className="mono tabular" style={{ color: "#9AAFC1" }}>
                       {a.tls_version || "TLS"} · {a.tls_not_after || "N/A"}
                       {a.tls_days_remaining !== undefined && a.tls_days_remaining !== null && a.tls_days_remaining <= 14 && (
                         <span className="badge b-red" style={{ marginLeft: 6 }}>{a.tls_days_remaining}d left</span>
@@ -267,11 +279,11 @@ export const InventoriesScreen: React.FC<Props> = ({
                       onClick={openApi}
                       onKeyDown={(e) => rowKeyActivate(e, openApi)}
                     >
-                      <td className="mono">{api.host}</td>
-                      <td className="mono" style={{ color: api.is_documented ? "#0f172a" : "#be123c", fontWeight: 700 }}>{api.path}</td>
-                      <td><span className="badge b-blue">{api.api_type}</span></td>
+                      <td className="mono" style={{ color: "#9AAFC1" }}>{api.host}</td>
+                      <td className="mono" style={{ color: api.is_documented ? "#E8F0F6" : "#FCA5A5", fontWeight: 700 }}>{api.path}</td>
+                      <td><span className="badge b-cyan">{api.api_type}</span></td>
                       <td className="mono">{api.version}</td>
-                      <td>{api.auth_mechanism}</td>
+                      <td style={{ color: "#9AAFC1" }}>{api.auth_mechanism}</td>
                       <td>{api.is_documented ? <span className="badge b-teal">Documented</span> : <span className="badge b-red">Undocumented</span>}</td>
                     </tr>
                   );
@@ -308,10 +320,10 @@ export const InventoriesScreen: React.FC<Props> = ({
                       onClick={openTech}
                       onKeyDown={(e) => rowKeyActivate(e, openTech)}
                     >
-                      <td className="mono">{t.host}</td>
-                      <td style={{ fontWeight: 700 }}>{t.product}</td>
-                      <td className="mono tabular">{t.version || "*"}</td>
-                      <td className="mono" style={{ fontSize: 11.5 }}>{t.cpe}</td>
+                      <td className="mono" style={{ color: "#9AAFC1" }}>{t.host}</td>
+                      <td style={{ fontWeight: 700, color: "#E8F0F6" }}>{t.product}</td>
+                      <td className="mono tabular" style={{ color: "#38BDF8" }}>{t.version || "*"}</td>
+                      <td className="mono" style={{ fontSize: 11.5, color: "#9AAFC1" }}>{t.cpe}</td>
                       <td><span className="badge b-gray">{t.category}</span></td>
                       <td className="mono tabular">{t.confidence}</td>
                     </tr>
@@ -373,8 +385,8 @@ export const InventoriesScreen: React.FC<Props> = ({
                       onClick={() => onOpenCveDrawer(c)}
                       onKeyDown={(e) => rowKeyActivate(e, () => onOpenCveDrawer(c))}
                     >
-                      <td className="mono" style={{ fontWeight: 700 }}>{c.cve_id}</td>
-                      <td className="mono">{c.host}</td>
+                      <td className="mono" style={{ fontWeight: 700, color: "#E8F0F6" }}>{c.cve_id}</td>
+                      <td className="mono" style={{ color: "#9AAFC1" }}>{c.host}</td>
                       <td className="mono tabular">{c.cvss}</td>
                       <td className="mono tabular">{(c.epss * 100).toFixed(2)}%</td>
                       <td>{c.in_cisa_kev ? <span className="badge b-red">KEV</span> : <span className="badge b-gray">No</span>}</td>
@@ -393,7 +405,7 @@ export const InventoriesScreen: React.FC<Props> = ({
         <>
           {uploadedSboms.length > 0 && (
             <div className="surface-inset" style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#1d4ed8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 700, color: "#38BDF8", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
                 Ingested SBOM Registry ({uploadedSboms.length})
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -404,16 +416,16 @@ export const InventoriesScreen: React.FC<Props> = ({
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 8,
-                      background: "#ffffff",
+                      background: "#172A3D",
                       border: "1px solid var(--border-default)",
                       borderRadius: 7,
                       padding: "4px 9px",
                       fontSize: 11.5,
                     }}
                   >
-                    <span className="mono" style={{ fontWeight: 600 }}>{sb.filename}</span>
-                    <span className="badge b-blue">{sb.format}</span>
-                    <span className="mono" style={{ color: "#475569" }}>{sb.target_host} ({sb.packages_count} pkgs)</span>
+                    <span className="mono" style={{ fontWeight: 600, color: "#E8F0F6" }}>{sb.filename}</span>
+                    <span className="badge b-cyan">{sb.format}</span>
+                    <span className="mono" style={{ color: "#9AAFC1" }}>{sb.target_host} ({sb.packages_count} pkgs)</span>
                     <button
                       type="button"
                       className="btn btn-sm btn-danger"
@@ -444,10 +456,10 @@ export const InventoriesScreen: React.FC<Props> = ({
                       onClick={() => onOpenDepDrawer(d)}
                       onKeyDown={(e) => rowKeyActivate(e, () => onOpenDepDrawer(d))}
                     >
-                      <td className="mono" style={{ fontWeight: 600 }}>{d.name}</td>
-                      <td><span className="badge b-blue">{d.dep_kind}</span></td>
-                      <td className="mono">{d.source_type}</td>
-                      <td className="mono" style={{ fontSize: 11.5 }}>{d.target_hosts.join(", ")}</td>
+                      <td className="mono" style={{ fontWeight: 600, color: "#E8F0F6" }}>{d.name}</td>
+                      <td><span className="badge b-cyan">{d.dep_kind}</span></td>
+                      <td className="mono" style={{ color: "#9AAFC1" }}>{d.source_type}</td>
+                      <td className="mono" style={{ fontSize: 11.5, color: "#9AAFC1" }}>{d.target_hosts.join(", ")}</td>
                       <td>
                         {d.cname_status === "Potential Dangling CNAME" && <span className="badge b-amber">Potential Dangling CNAME</span>}
                         {d.sri_present === false && <span className="badge b-amber">Missing SRI</span>}
@@ -465,33 +477,61 @@ export const InventoriesScreen: React.FC<Props> = ({
       )}
 
       {invTab === "shadow" && (
-        shadowRows.length === 0 ? renderEmpty("shadow / exposed non-production hosts") : (
-          <div className="table-wrap">
-            <table className="soc-table">
-              <thead>
-                <tr><th>Shadow / Non-Prod Host</th><th>Role</th><th>Environment</th><th>Exposure Classification</th><th>Attr Conf</th><th>Risk</th></tr>
-              </thead>
-              <tbody>
-                {shadowRows.map((a) => (
-                  <tr
-                    key={a.asset_id}
-                    className="clickable"
-                    tabIndex={0}
-                    onClick={() => onOpenAssetDrawer(a)}
-                    onKeyDown={(e) => rowKeyActivate(e, () => onOpenAssetDrawer(a))}
-                  >
-                    <td className="mono" style={{ color: "#be123c", fontWeight: 700 }}>{a.hostname}</td>
-                    <td><span className="badge b-gray">{a.asset_role}</span></td>
-                    <td><span className="badge b-amber">{a.environment}</span></td>
-                    <td>{a.is_exposed_non_prod ? "Exposed Non-Prod (No WAF)" : "Unlisted Shadow Asset (Prod)"}</td>
-                    <td className="mono tabular">{a.attribution_score}</td>
-                    <td className="mono tabular" style={{ fontWeight: 800, color: riskColor(a.risk_score) }}>{a.risk_score}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10, marginBottom: 14 }}>
+            <div className="surface-inset" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <EyeOff size={16} color="#F5A524" />
+                <div>
+                  <div style={{ fontSize: 11, color: "#9AAFC1", fontWeight: 700, textTransform: "uppercase" }}>Shadow IT Assets</div>
+                  <div style={{ fontSize: 12, color: "#E8F0F6" }}>Unlisted in enterprise CMDB</div>
+                </div>
+              </div>
+              <span className="mono tabular" style={{ fontSize: 18, fontWeight: 800, color: "#F5A524" }}>{allShadowCount}</span>
+            </div>
+
+            <div className="surface-inset" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                <AlertTriangle size={16} color="#F05252" />
+                <div>
+                  <div style={{ fontSize: 11, color: "#9AAFC1", fontWeight: 700, textTransform: "uppercase" }}>Exposed Non-Prod</div>
+                  <div style={{ fontSize: 12, color: "#E8F0F6" }}>UAT / QA / Dev without WAF edge</div>
+                </div>
+              </div>
+              <span className="mono tabular" style={{ fontSize: 18, fontWeight: 800, color: "#FCA5A5" }}>{allNonProdCount}</span>
+            </div>
           </div>
-        )
+
+          {shadowRows.length === 0 ? renderEmpty("shadow / exposed non-production hosts") : (
+            <div className="table-wrap">
+              <table className="soc-table">
+                <thead>
+                  <tr><th>Shadow / Non-Prod Host</th><th>Role</th><th>Environment</th><th>Exposure Classification</th><th>Attr Conf</th><th>Risk</th></tr>
+                </thead>
+                <tbody>
+                  {shadowRows.map((a) => (
+                    <tr
+                      key={a.asset_id}
+                      className="clickable"
+                      tabIndex={0}
+                      onClick={() => onOpenAssetDrawer(a)}
+                      onKeyDown={(e) => rowKeyActivate(e, () => onOpenAssetDrawer(a))}
+                    >
+                      <td className="mono" style={{ color: "#FCA5A5", fontWeight: 700 }}>{a.hostname}</td>
+                      <td><span className="badge b-gray">{a.asset_role}</span></td>
+                      <td><span className="badge b-amber">{a.environment}</span></td>
+                      <td style={{ color: "#E8F0F6" }}>
+                        {a.is_exposed_non_prod ? "Exposed Non-Prod (No WAF)" : "Unlisted Shadow Asset (Prod)"}
+                      </td>
+                      <td className="mono tabular">{a.attribution_score}</td>
+                      <td className="mono tabular" style={{ fontWeight: 800, color: riskColor(a.risk_score) }}>{a.risk_score}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

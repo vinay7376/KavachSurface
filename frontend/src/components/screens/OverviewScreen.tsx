@@ -18,6 +18,7 @@ import {
 } from "../AnalyticsCharts";
 import { ThreatTopology3D } from "../ThreatTopology3D";
 import { InfoTooltip, StatCard } from "../UiPrimitives";
+import { buildGraphNodeDrawerPayload } from "../EvidenceDrawer";
 import type { DrawerPayload } from "../EvidenceDrawer";
 
 export type NavSection = "overview" | "graph" | "inventories" | "drift" | "ai_sim" | "governance";
@@ -33,6 +34,23 @@ interface Props {
   onTracePath: (p: AttackPath) => void;
 }
 
+function formatHopLabel(raw: string): string {
+  const clean = raw.replace(/^(org|host|dep|cve|api):/, "");
+  const slashIdx = clean.indexOf("/");
+  if (slashIdx > 0 && clean.includes(".")) {
+    return clean.slice(slashIdx);
+  }
+  return clean;
+}
+
+const RBI_CONTROL_HINTS: Record<string, string> = {
+  "Perimeter WAF & DDoS Protection": "Edge WAF enforcement across external banking hosts",
+  "Shadow IT & Asset Inventory (CMDB)": "Authorised CMDB reconciliation vs shadow domains",
+  "API Governance & Documentation": "OpenAPI / Swagger specs & auth coverage",
+  "Third-Party & SBOM Supply Chain": "Pinned vendor scripts, clean CNAMEs & SBOM CVEs",
+  "TLS & Email Anti-Spoofing Hygiene": "TLS 1.2+ expiry margin & SPF/DMARC controls",
+};
+
 export const OverviewScreen: React.FC<Props> = ({
   snapshot,
   highlightedPath,
@@ -44,28 +62,13 @@ export const OverviewScreen: React.FC<Props> = ({
 }) => {
   const s = snapshot.summary || {};
   const topAsset = snapshot.assets[0];
+  const rbiEntries = Object.entries((s.rbi_csf_posture || {}) as Record<string, number>);
+  const rbiAvg = rbiEntries.length
+    ? Math.round(rbiEntries.reduce((acc, [, v]) => acc + Number(v || 0), 0) / rbiEntries.length)
+    : 0;
 
   const openGraphNodeDrawer = (node: Record<string, any>) => {
-    const evIds: string[] = node.evidence_ids || [];
-    onSelectGraphNode({
-      title: String(node.label || node.id),
-      subtitle: `Node Kind: ${node.kind}`,
-      confidence: node.confidence,
-      badge: node.state || node.env || node.dep_kind || node.kind,
-      details: [
-        {
-          label: "Node Telemetry",
-          value: JSON.stringify({
-            env: node.env,
-            role: node.role,
-            risk: node.risk,
-            auth: node.auth,
-            cname_status: node.cname_status,
-          }),
-        },
-      ],
-      evidenceList: evIds.map((id) => snapshot.evidence_store[id]).filter(Boolean),
-    });
+    onSelectGraphNode(buildGraphNodeDrawerPayload(snapshot, node));
   };
 
   return (
@@ -81,19 +84,19 @@ export const OverviewScreen: React.FC<Props> = ({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <h1 style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.02em", color: "#0f172a" }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "#E8F0F6" }}>
             External Attack Surface Posture
           </h1>
-          <span className="badge b-blue">
+          <span className="badge b-cyan">
             <ShieldCheck size={12} /> Passive Mode · {snapshot.target_domain}
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="btn btn-sm" onClick={() => onJumpInventory("shadow")}>
-            Shadow IT ({s.shadow_assets ?? 0})
+            Shadow IT <span className="pill-count tabular">{s.shadow_assets ?? 0}</span>
           </button>
           <button type="button" className="btn btn-sm" onClick={() => onJumpInventory("apis")}>
-            Undocumented APIs ({s.undocumented_apis ?? 0})
+            Undocumented APIs <span className="pill-count tabular">{s.undocumented_apis ?? 0}</span>
           </button>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => onSelectSection("ai_sim")}>
             What-If Simulator <ArrowRight size={13} />
@@ -108,7 +111,7 @@ export const OverviewScreen: React.FC<Props> = ({
           value={`${s.total_assets ?? 0} Hosts`}
           meta={`${s.shadow_assets ?? 0} Shadow · ${s.total_apis ?? 0} APIs (${s.undocumented_apis ?? 0} Undoc)`}
           icon={<Globe size={16} />}
-          accentColor="#2563eb"
+          accentColor="#38BDF8"
           onClick={() => onJumpInventory("assets")}
         />
         <StatCard
@@ -116,40 +119,40 @@ export const OverviewScreen: React.FC<Props> = ({
           value={`${(s.third_party_deps ?? 0) + (s.oss_packages ?? 0)} Deps`}
           meta={`${s.third_party_deps ?? 0} 3rd-Party SaaS · ${s.oss_packages ?? 0} OSS SBOM`}
           icon={<Boxes size={16} />}
-          accentColor="#059669"
+          accentColor="#22C58B"
           onClick={() => onJumpInventory("deps")}
         />
         <StatCard
           label="3. What is Vulnerable?"
           value={`${s.applicable_p0_cves ?? 0} P0s`}
-          valueColor="#be123c"
+          valueColor="#FCA5A5"
           meta={`From ${s.total_cves ?? 0} raw (${s.cve_state_breakdown?.["Unknown / Requires Validation"] ?? 0} Unknown)`}
           icon={<ShieldAlert size={16} />}
-          accentColor="#e11d48"
+          accentColor="#F05252"
           onClick={() => onJumpInventory("cves", true)}
         />
         <StatCard
           label="4. What Has Changed?"
           value={`${s.drift_events_count ?? 0} Drifts`}
-          valueColor="#b45309"
+          valueColor="#FCD34D"
           meta="Host, TLS, API, SBOM & Tech diffs"
           icon={<Activity size={16} />}
-          accentColor="#d97706"
+          accentColor="#F5A524"
           onClick={() => onSelectSection("drift")}
         />
         <StatCard
           label="5. Where is Top Risk?"
           value={`${s.highest_risk_score ?? 0} / 100`}
-          valueColor="#1d4ed8"
+          valueColor="#12B8A6"
           meta={String(s.highest_risk_asset || "None")}
           monoMeta
           icon={<Flame size={16} />}
-          accentColor="#4f46e5"
+          accentColor="#12B8A6"
           onClick={() => topAsset && onOpenAssetDrawer(topAsset)}
         />
       </section>
 
-      {/* Live 3D Twin (Dark Aerospace Stage) + 6-Axis Radar */}
+      {/* Live 3D Twin + 6-Axis Radar */}
       <section className="hero-3d-stage">
         <div className="surface" style={{ padding: "18px 20px" }}>
           <div className="surface-head" style={{ marginBottom: 10 }}>
@@ -181,11 +184,14 @@ export const OverviewScreen: React.FC<Props> = ({
           topAsset={topAsset}
         />
         <CveTriageFunnelChart cves={snapshot.cves} ablation={snapshot.ai_ablation} />
-        <EnvironmentExposureChart assets={snapshot.assets} />
+        <EnvironmentExposureChart
+          assets={snapshot.assets}
+          onSelectEnv={() => onJumpInventory("assets")}
+        />
       </section>
 
       {/* AU Bank / RBI CSF Control Coverage */}
-      {s.rbi_csf_posture && (
+      {rbiEntries.length > 0 && (
         <section className="surface">
           <div className="surface-head" style={{ marginBottom: 14 }}>
             <div>
@@ -197,22 +203,50 @@ export const OverviewScreen: React.FC<Props> = ({
                 Real-time compliance posture derived strictly from observed passive telemetry
               </div>
             </div>
-            <span className="badge b-teal">
-              <ShieldCheck size={12} /> RBI Cyber Audit Ready
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="badge b-cyan tabular">Mean Score {rbiAvg}%</span>
+              <span className="badge b-teal">
+                <ShieldCheck size={12} /> RBI Cyber Audit Ready
+              </span>
+            </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-            {Object.entries(s.rbi_csf_posture as Record<string, number>).map(([controlName, pct]) => {
-              const barColor = pct >= 75 ? "#059669" : pct >= 50 ? "#d97706" : "#e11d48";
+          <div className="rbi-grid">
+            {rbiEntries.map(([controlName, pct]) => {
+              const barColor = pct >= 75 ? "#22C58B" : pct >= 50 ? "#F5A524" : "#F05252";
+              const statusLabel = pct >= 75 ? "Strong" : pct >= 50 ? "Attention" : "Action Needed";
+              const statusBadge = pct >= 75 ? "b-teal" : pct >= 50 ? "b-amber" : "b-red";
+              const hint = RBI_CONTROL_HINTS[controlName] || "Observed perimeter telemetry check";
+
               return (
-                <div key={controlName} className="surface-inset" style={{ padding: "13px 15px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12.5, marginBottom: 8, gap: 8 }}>
-                    <span style={{ color: "#1e293b", fontWeight: 600 }}>{controlName}</span>
-                    <span className="mono tabular" style={{ color: barColor, fontWeight: 800, fontSize: 13 }}>
-                      {pct}%
-                    </span>
+                <div
+                  key={controlName}
+                  className="surface-inset"
+                  style={{
+                    padding: "14px 15px",
+                    borderRadius: 12,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: 10,
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 7 }}>
+                      <span className={`badge ${statusBadge}`} style={{ fontSize: 9.5, padding: "2px 8px" }}>
+                        {statusLabel}
+                      </span>
+                      <span className="mono tabular" style={{ color: barColor, fontWeight: 800, fontSize: 15 }}>
+                        {pct}%
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 13, color: "#E8F0F6", fontWeight: 700, lineHeight: 1.35 }}>
+                      {controlName}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: "#9AAFC1", marginTop: 4, lineHeight: 1.4 }}>
+                      {hint}
+                    </div>
                   </div>
-                  <div style={{ height: 6, background: "#e2e8f0", borderRadius: 99, overflow: "hidden" }}>
+                  <div style={{ height: 6, background: "#0B1422", border: "1px solid rgba(154,175,193,0.12)", borderRadius: 99, overflow: "hidden" }}>
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
@@ -233,17 +267,16 @@ export const OverviewScreen: React.FC<Props> = ({
           <div>
             <div className="surface-title">Top Prioritised Attack Paths &amp; Blast Radius</div>
             <div className="surface-sub">
-              Click any attack path card to highlight its complete kill chain in the interactive graph
+              Click any attack path card to trace its exact kill chain in the 3D &amp; 2D graph lab
             </div>
           </div>
           <button type="button" className="btn btn-sm" onClick={() => onSelectSection("graph")}>
-            Open Full Graph ({snapshot.attack_paths.length})
+            Open Full Graph <span className="pill-count tabular">{snapshot.attack_paths.length}</span>
           </button>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 12 }}>
-          {snapshot.attack_paths.slice(0, 6).map((p) => {
-            const sevAccent = p.severity === "Critical" ? "#e11d48" : p.severity === "High" ? "#d97706" : "#2563eb";
-            const hops = p.nodes.map((n) => n.replace(/^(org|host|dep|cve|api):/, ""));
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gap: 12 }}>
+          {snapshot.attack_paths.slice(0, 6).map((p, idx) => {
+            const sevColor = p.severity === "Critical" ? "#F05252" : p.severity === "High" ? "#F5A524" : "#38BDF8";
             return (
               <button
                 type="button"
@@ -254,45 +287,91 @@ export const OverviewScreen: React.FC<Props> = ({
                   textAlign: "left",
                   cursor: "pointer",
                   padding: "14px 16px",
-                  borderLeft: `3px solid ${sevAccent}`,
+                  borderRadius: 12,
+                  background: "#101C2E",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  gap: 10,
+                  gap: 11,
                 }}
               >
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6, gap: 10 }}>
-                    <strong style={{ fontSize: 13.5, color: "#0f172a", lineHeight: 1.35 }}>{p.title}</strong>
-                    <span className={`badge ${p.severity === "Critical" ? "b-red" : p.severity === "High" ? "b-amber" : "b-blue"}`}>
-                      {p.severity}
-                    </span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: "50%", background: sevColor, flexShrink: 0 }} />
+                      <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "#9AAFC1" }}>
+                        PATH {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="mono tabular" style={{ fontSize: 10.5, color: "#6C8399" }}>
+                        · {Math.round(p.confidence * 100)}% conf
+                      </span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <span className="path-hover-cue mono" style={{ fontSize: 10.5, fontWeight: 700 }}>
+                        Trace →
+                      </span>
+                      <span className={`badge ${p.severity === "Critical" ? "b-red" : p.severity === "High" ? "b-amber" : "b-cyan"}`}>
+                        {p.severity}
+                      </span>
+                    </div>
                   </div>
-                  <div style={{ fontSize: 12.5, color: "#475569", lineHeight: 1.5 }}>
+
+                  <strong style={{ fontSize: 13.5, color: "#E8F0F6", lineHeight: 1.35 }}>{p.title}</strong>
+
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: "#9AAFC1",
+                      lineHeight: 1.5,
+                      display: "-webkit-box",
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                    title={p.ai_explanation}
+                  >
                     {p.ai_explanation}
                   </div>
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, paddingTop: 8, borderTop: "1px solid #e2e8f0" }}>
-                  {hops.map((hop, idx) => (
-                    <React.Fragment key={`${hop}-${idx}`}>
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: 11,
-                          padding: "3px 8px",
-                          borderRadius: 6,
-                          background: "#eff6ff",
-                          border: "1px solid #bfdbfe",
-                          color: "#1d4ed8",
-                          fontWeight: 600,
-                        }}
-                      >
-                        {hop}
-                      </span>
-                      {idx < hops.length - 1 && <ArrowRight size={11} color="#94a3b8" />}
-                    </React.Fragment>
-                  ))}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 5,
+                    paddingTop: 9,
+                    borderTop: "1px solid rgba(154, 175, 193, 0.14)",
+                  }}
+                >
+                  {p.nodes.map((rawHop, hIdx) => {
+                    const fullLabel = rawHop.replace(/^(org|host|dep|cve|api):/, "");
+                    const shortLabel = formatHopLabel(rawHop);
+                    return (
+                      <React.Fragment key={`${rawHop}-${hIdx}`}>
+                        <span
+                          className="mono"
+                          title={fullLabel}
+                          style={{
+                            fontSize: 10.5,
+                            padding: "3px 9px",
+                            borderRadius: 9999,
+                            background: "#172A3D",
+                            border: "1px solid rgba(154, 175, 193, 0.22)",
+                            color: "#E8F0F6",
+                            fontWeight: 600,
+                            maxWidth: 210,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {shortLabel}
+                        </span>
+                        {hIdx < p.nodes.length - 1 && <ArrowRight size={11} color="#6C8399" />}
+                      </React.Fragment>
+                    );
+                  })}
                 </div>
               </button>
             );

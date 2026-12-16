@@ -133,15 +133,15 @@ export const DriftScreen: React.FC<Props> = ({
                     }}
                   >
                     <td><span className="badge b-amber">{ev.change_type}</span></td>
-                    <td className="mono" style={{ fontWeight: 600 }}>{ev.target}</td>
-                    <td className="mono" style={{ color: "#64748b" }}>{ev.previous_value}</td>
-                    <td className="mono" style={{ color: "#2563eb", fontWeight: 600 }}>{ev.current_value}</td>
+                    <td className="mono" style={{ fontWeight: 600, color: "#E8F0F6" }}>{ev.target}</td>
+                    <td className="mono" style={{ color: "#9AAFC1" }}>{ev.previous_value}</td>
+                    <td className="mono" style={{ color: "#38BDF8", fontWeight: 600 }}>{ev.current_value}</td>
                     <td>
-                      <span className={`badge ${ev.severity === "Critical" ? "b-red" : ev.severity === "High" ? "b-amber" : "b-blue"}`}>
+                      <span className={`badge ${ev.severity === "Critical" ? "b-red" : ev.severity === "High" ? "b-amber" : "b-cyan"}`}>
                         {ev.severity}
                       </span>
                     </td>
-                    <td>{ev.details}</td>
+                    <td style={{ color: "#E8F0F6" }}>{ev.details}</td>
                   </tr>
                 ))}
               </tbody>

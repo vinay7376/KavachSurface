@@ -23,7 +23,7 @@ interface Node3D {
   z: number;
   radius: number;
   color: string;
-  glow: string;
+  halo: string;
   label: string;
   tag: string;
   priority: number;
@@ -32,28 +32,28 @@ interface Node3D {
 function getKindVisual(node: Record<string, any>) {
   switch (node.kind) {
     case "Organisation":
-      return { ring: 0, radius: 19, color: "#22d3ee", glow: "rgba(34,211,238,0.55)", tag: "CORE PERIMETER", priority: 100 };
+      return { ring: 0, radius: 19, color: "#12B8A6", halo: "rgba(18, 184, 166, 0.36)", tag: "CORE PERIMETER", priority: 100 };
     case "ShadowHost":
-      return { ring: 185, radius: 13.5, color: "#f43f5e", glow: "rgba(244,63,94,0.65)", tag: `SHADOW · ${node.env || "UAT"}`, priority: 85 + Number(node.risk || 0) * 0.1 };
+      return { ring: 185, radius: 13.5, color: "#F05252", halo: "rgba(240, 82, 82, 0.34)", tag: `SHADOW · ${node.env || "UAT"}`, priority: 85 + Number(node.risk || 0) * 0.1 };
     case "CVE":
-      return { ring: 320, radius: 11.5, color: "#ef4444", glow: "rgba(239,68,68,0.7)", tag: node.kev ? "CISA KEV" : "CVE", priority: node.kev ? 88 : 65 };
+      return { ring: 320, radius: 11.5, color: "#F05252", halo: "rgba(240, 82, 82, 0.38)", tag: node.kev ? "CISA KEV" : "CVE", priority: node.kev ? 88 : 65 };
     case "Host":
-      return { ring: 140, radius: 11.5, color: "#3b82f6", glow: "rgba(59,130,246,0.45)", tag: node.env || "PROD", priority: 55 + Number(node.risk || 0) * 0.1 };
+      return { ring: 140, radius: 11.5, color: "#38BDF8", halo: "rgba(56, 189, 248, 0.28)", tag: node.env || "PROD", priority: 55 + Number(node.risk || 0) * 0.1 };
     case "ThirdParty":
       return {
         ring: 255,
         radius: 10,
-        color: node.cname_status === "Potential Dangling CNAME" ? "#fb7185" : "#fbbf24",
-        glow: "rgba(251,191,36,0.5)",
+        color: node.cname_status === "Potential Dangling CNAME" ? "#F05252" : "#F5A524",
+        halo: "rgba(245, 165, 36, 0.3)",
         tag: node.cname_status === "Potential Dangling CNAME" ? "DANGLING CNAME?" : node.dep_kind || "VENDOR",
         priority: node.cname_status === "Potential Dangling CNAME" ? 80 : 40,
       };
     case "UndocAPI":
-      return { ring: 245, radius: 9.5, color: "#f59e0b", glow: "rgba(245,158,11,0.55)", tag: "UNDOC API", priority: 45 };
+      return { ring: 245, radius: 9.5, color: "#F5A524", halo: "rgba(245, 165, 36, 0.3)", tag: "UNDOC API", priority: 45 };
     case "OSS":
-      return { ring: 270, radius: 9.5, color: "#818cf8", glow: "rgba(129,140,248,0.55)", tag: "OSS SBOM", priority: 35 };
+      return { ring: 270, radius: 9.5, color: "#22C58B", halo: "rgba(34, 197, 139, 0.3)", tag: "OSS SBOM", priority: 35 };
     default:
-      return { ring: 215, radius: 8.5, color: "#94a3b8", glow: "rgba(148,163,184,0.35)", tag: "NODE", priority: 10 };
+      return { ring: 215, radius: 8.5, color: "#9AAFC1", halo: "rgba(154, 175, 193, 0.25)", tag: "NODE", priority: 10 };
   }
 }
 
@@ -129,7 +129,7 @@ export const ThreatTopology3D: React.FC<Props> = ({
             z: 0,
             radius: vis.radius,
             color: vis.color,
-            glow: vis.glow,
+            halo: vis.halo,
             label: String(n.label || n.id),
             tag: vis.tag,
             priority: vis.priority,
@@ -145,7 +145,7 @@ export const ThreatTopology3D: React.FC<Props> = ({
             z: Math.sin(theta) * r,
             radius: vis.radius,
             color: vis.color,
-            glow: vis.glow,
+            halo: vis.halo,
             label: String(n.label || n.id),
             tag: vis.tag,
             priority: vis.priority,
@@ -203,16 +203,16 @@ export const ThreatTopology3D: React.FC<Props> = ({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (autoSpin && !dragRef.current.active && !hoveredIdRef.current) {
-        rotRef.current.ry += 0.0024;
+        rotRef.current.ry += 0.0022;
       }
 
-      ctx.fillStyle = "#070b14";
+      ctx.fillStyle = "#0B1422";
       ctx.fillRect(0, 0, w, h);
 
-      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, 12, w * 0.5, h * 0.48, w * 0.55);
-      bgGrad.addColorStop(0, "rgba(6, 182, 212, 0.14)");
-      bgGrad.addColorStop(0.55, "rgba(15, 23, 42, 0.08)");
-      bgGrad.addColorStop(1, "rgba(7, 11, 20, 0)");
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, 12, w * 0.5, h * 0.48, w * 0.52);
+      bgGrad.addColorStop(0, "rgba(18, 184, 166, 0.09)");
+      bgGrad.addColorStop(0.6, "rgba(23, 42, 61, 0.08)");
+      bgGrad.addColorStop(1, "rgba(11, 20, 34, 0)");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
@@ -226,26 +226,26 @@ export const ThreatTopology3D: React.FC<Props> = ({
           if (i === 0) ctx.moveTo(p.sx, p.sy);
           else ctx.lineTo(p.sx, p.sy);
         }
-        ctx.strokeStyle = rIdx === 1 ? "rgba(244, 63, 94, 0.18)" : "rgba(56, 189, 248, 0.13)";
+        ctx.strokeStyle = rIdx === 1 ? "rgba(240, 82, 82, 0.16)" : "rgba(56, 189, 248, 0.14)";
         ctx.lineWidth = 1;
         ctx.stroke();
       });
 
-      // Core wireframe meridian
-      const spinPhase = timeMs * 0.0007;
+      // Core perimeter meridian
+      const spinPhase = timeMs * 0.0006;
       for (let m = 0; m < 3; m++) {
         ctx.beginPath();
         const tilt = (m * Math.PI) / 3 + spinPhase;
         for (let i = 0; i <= 40; i++) {
           const a = (i / 40) * Math.PI * 2;
-          const cx = Math.cos(a) * 52 * Math.cos(tilt);
-          const cy = Math.sin(a) * 52;
-          const cz = Math.cos(a) * 52 * Math.sin(tilt);
+          const cx = Math.cos(a) * 50 * Math.cos(tilt);
+          const cy = Math.sin(a) * 50;
+          const cz = Math.cos(a) * 50 * Math.sin(tilt);
           const p = project(cx, cy, cz, w, h);
           if (i === 0) ctx.moveTo(p.sx, p.sy);
           else ctx.lineTo(p.sx, p.sy);
         }
-        ctx.strokeStyle = "rgba(34, 211, 238, 0.22)";
+        ctx.strokeStyle = "rgba(18, 184, 166, 0.22)";
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -253,7 +253,7 @@ export const ThreatTopology3D: React.FC<Props> = ({
       const activeHover = hoveredIdRef.current;
 
       // Edges
-      const tNorm = (timeMs * 0.00055) % 1;
+      const tNorm = (timeMs * 0.0005) % 1;
       for (let idx = 0; idx < filteredGraph.edges.length; idx++) {
         const e = filteredGraph.edges[idx];
         const src = nodeMap3D[e.source];
@@ -274,13 +274,13 @@ export const ThreatTopology3D: React.FC<Props> = ({
         ctx.moveTo(p1.sx, p1.sy);
         ctx.quadraticCurveTo(pm.sx, pm.sy, p2.sx, p2.sy);
         ctx.strokeStyle = isHit
-          ? "rgba(34, 211, 238, 0.92)"
+          ? "rgba(18, 184, 166, 0.9)"
           : dimmed
-            ? "rgba(71, 85, 105, 0.1)"
+            ? "rgba(108, 131, 153, 0.1)"
             : isDanger
-              ? "rgba(244, 63, 94, 0.5)"
-              : "rgba(56, 189, 248, 0.22)";
-        ctx.lineWidth = isHit ? 2.2 : isDanger ? 1.45 : 1;
+              ? "rgba(240, 82, 82, 0.45)"
+              : "rgba(56, 189, 248, 0.2)";
+        ctx.lineWidth = isHit ? 2.2 : isDanger ? 1.4 : 1;
         ctx.stroke();
 
         if (!dimmed && (isHit || isDanger)) {
@@ -290,8 +290,8 @@ export const ThreatTopology3D: React.FC<Props> = ({
           const py = inv * inv * p1.sy + 2 * inv * u * pm.sy + u * u * p2.sy;
 
           ctx.beginPath();
-          ctx.arc(px, py, isHit ? 3.2 : 2.1, 0, Math.PI * 2);
-          ctx.fillStyle = isHit ? "#67e8f9" : "#fb7185";
+          ctx.arc(px, py, isHit ? 3.1 : 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = isHit ? "#5EEAD4" : "#FCA5A5";
           ctx.fill();
         }
       }
@@ -306,43 +306,43 @@ export const ThreatTopology3D: React.FC<Props> = ({
 
       projectedRef.current = projected;
 
-      // Render spheres first
-      const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.005);
+      // Render crisp enterprise spheres with restrained depth shading
+      const pulse = 0.5 + 0.5 * Math.sin(timeMs * 0.004);
       for (const item of projected) {
         const { node, sx, sy, sr } = item;
         const isHi = (highlightNodes ? highlightNodes.has(node.id) : false) || activeHover === node.id;
         const isDimmed = highlightNodes ? !highlightNodes.has(node.id) : false;
 
         ctx.save();
-        ctx.globalAlpha = isDimmed ? 0.18 : 1;
+        ctx.globalAlpha = isDimmed ? 0.2 : 1;
 
-        if (isHi || node.raw.kind === "Organisation" || node.raw.kind === "ShadowHost" || node.raw.kind === "CVE") {
-          const haloR = sr * (isHi ? 2.5 : 1.7 + pulse * 0.35);
-          const g = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, haloR);
-          g.addColorStop(0, isHi ? "rgba(34,211,238,0.58)" : node.glow);
-          g.addColorStop(1, "rgba(0,0,0,0)");
+        if (isHi || node.raw.kind === "Organisation") {
+          const haloR = sr * (isHi ? 2.1 : 1.55 + pulse * 0.2);
+          const g = ctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, haloR);
+          g.addColorStop(0, isHi ? "rgba(18, 184, 166, 0.36)" : node.halo);
+          g.addColorStop(1, "rgba(11, 20, 34, 0)");
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(sx, sy, haloR, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        const sg = ctx.createRadialGradient(sx - sr * 0.32, sy - sr * 0.32, sr * 0.12, sx, sy, sr);
-        sg.addColorStop(0, "#ffffff");
-        sg.addColorStop(0.32, node.color);
-        sg.addColorStop(1, "#090d16");
+        const sg = ctx.createRadialGradient(sx - sr * 0.32, sy - sr * 0.32, sr * 0.14, sx, sy, sr);
+        sg.addColorStop(0, "#E8F0F6");
+        sg.addColorStop(0.35, node.color);
+        sg.addColorStop(1, "#0B1422");
 
         ctx.beginPath();
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
         ctx.fillStyle = sg;
         ctx.fill();
-        ctx.strokeStyle = isHi ? "#67e8f9" : "rgba(255,255,255,0.45)";
-        ctx.lineWidth = isHi ? 2.2 : 0.9;
+        ctx.strokeStyle = isHi ? "#5EEAD4" : "rgba(232, 240, 246, 0.38)";
+        ctx.lineWidth = isHi ? 2.1 : 0.9;
         ctx.stroke();
         ctx.restore();
       }
 
-      // Collision-free crisp pill labels (sorted by priority + foreground depth)
+      // Collision-free capsule pill labels with category status dot
       const labelCandidates = [...projected]
         .filter((item) => {
           const isHi = (highlightNodes ? highlightNodes.has(item.node.id) : false) || activeHover === item.node.id;
@@ -359,19 +359,19 @@ export const ThreatTopology3D: React.FC<Props> = ({
       let drawn = 0;
 
       ctx.font = `600 10.5px "JetBrains Mono", monospace`;
-      ctx.textAlign = "center";
+      ctx.textAlign = "left";
       ctx.textBaseline = "middle";
 
       for (const item of labelCandidates) {
         if (drawn >= maxLabels) break;
         const { node, sx, sy, sr } = item;
         const isHi = (highlightNodes ? highlightNodes.has(node.id) : false) || activeHover === node.id;
-        const shortLbl = node.label.length > 22 ? `${node.label.slice(0, 20)}..` : node.label;
+        const shortLbl = node.label.length > 21 ? `${node.label.slice(0, 19)}..` : node.label;
         const textW = ctx.measureText(shortLbl).width;
-        const pw = textW + 14;
-        const ph = 18;
+        const pw = textW + 24;
+        const ph = 19;
         const lx = Math.max(pw / 2 + 8, Math.min(w - pw / 2 - 8, sx));
-        const ly = Math.max(ph / 2 + 8, Math.min(h - ph / 2 - 28, sy + sr + 14));
+        const ly = Math.max(ph / 2 + 8, Math.min(h - ph / 2 - 34, sy + sr + 14));
 
         const box = { x1: lx - pw / 2 - 4, y1: ly - ph / 2 - 3, x2: lx + pw / 2 + 4, y2: ly + ph / 2 + 3 };
         const overlaps = placedBoxes.some(
@@ -383,16 +383,21 @@ export const ThreatTopology3D: React.FC<Props> = ({
         drawn += 1;
 
         ctx.save();
-        ctx.fillStyle = isHi ? "rgba(8, 28, 46, 0.94)" : "rgba(10, 15, 28, 0.86)";
-        ctx.strokeStyle = isHi ? "#22d3ee" : "rgba(148, 163, 184, 0.25)";
+        ctx.fillStyle = isHi ? "rgba(23, 42, 61, 0.96)" : "rgba(14, 27, 44, 0.92)";
+        ctx.strokeStyle = isHi ? "#12B8A6" : "rgba(154, 175, 193, 0.28)";
         ctx.lineWidth = isHi ? 1.3 : 1;
         ctx.beginPath();
-        ctx.roundRect(lx - pw / 2, ly - ph / 2, pw, ph, 5);
+        ctx.roundRect(lx - pw / 2, ly - ph / 2, pw, ph, 9.5);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = isHi ? "#67e8f9" : "#f1f5f9";
-        ctx.fillText(shortLbl, lx, ly + 0.5);
+        ctx.beginPath();
+        ctx.arc(lx - pw / 2 + 9, ly, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = node.color;
+        ctx.fill();
+
+        ctx.fillStyle = isHi ? "#5EEAD4" : "#E8F0F6";
+        ctx.fillText(shortLbl, lx - pw / 2 + 16, ly + 0.5);
         ctx.restore();
       }
 
@@ -445,22 +450,34 @@ export const ThreatTopology3D: React.FC<Props> = ({
               </button>
             ))}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             {highlightedPath && (
               <button type="button" className="btn btn-sm btn-amber" onClick={onClearHighlight}>
-                Clear Path ({highlightedPath.path_id})
+                Clear Trace
               </button>
             )}
             <button type="button" className="btn btn-sm" onClick={() => setAutoSpin((s) => !s)}>
               {autoSpin ? <Pause size={13} /> : <Play size={13} />} {autoSpin ? "Pause Orbit" : "Auto Orbit"}
             </button>
-            <button type="button" className="btn btn-sm" onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.12).toFixed(2))))} aria-label="Zoom out 3D">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setZoom((z) => Math.max(0.55, Number((z - 0.12).toFixed(2))))}
+              aria-label="Zoom out 3D"
+              style={{ padding: "0 10px" }}
+            >
               <ZoomOut size={13} />
             </button>
-            <span className="mono tabular" style={{ fontSize: 12, color: "#334155", fontWeight: 700, minWidth: 42, textAlign: "center" }}>
+            <span className="mono tabular" style={{ fontSize: 12, color: "#E8F0F6", fontWeight: 700, minWidth: 42, textAlign: "center" }}>
               {Math.round(zoom * 100)}%
             </span>
-            <button type="button" className="btn btn-sm" onClick={() => setZoom((z) => Math.min(1.65, Number((z + 0.12).toFixed(2))))} aria-label="Zoom in 3D">
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => setZoom((z) => Math.min(1.65, Number((z + 0.12).toFixed(2))))}
+              aria-label="Zoom in 3D"
+              style={{ padding: "0 10px" }}
+            >
               <ZoomIn size={13} />
             </button>
             <button
@@ -473,6 +490,7 @@ export const ThreatTopology3D: React.FC<Props> = ({
                 onClearHighlight?.();
               }}
               aria-label="Reset 3D view"
+              style={{ padding: "0 10px" }}
             >
               <RotateCcw size={13} />
             </button>
@@ -480,10 +498,15 @@ export const ThreatTopology3D: React.FC<Props> = ({
         </div>
       )}
 
-      <div style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid var(--border-default)", background: "#070b14" }}>
+      <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", border: "1px solid var(--border-subtle)", background: "#0B1422" }}>
         <canvas
           ref={canvasRef}
-          style={{ width: "100%", height: compact ? 330 : 540, display: "block", cursor: dragging ? "grabbing" : "grab" }}
+          style={{
+            width: "100%",
+            height: compact ? 330 : 540,
+            display: "block",
+            cursor: dragging ? "grabbing" : hovered ? "pointer" : "grab",
+          }}
           onWheel={(e) => {
             e.preventDefault();
             const delta = e.deltaY < 0 ? 0.08 : -0.08;
@@ -536,17 +559,17 @@ export const ThreatTopology3D: React.FC<Props> = ({
               left: Math.min(hovered.x + 14, 580),
               top: Math.max(10, hovered.y - 42),
               pointerEvents: "none",
-              background: "rgba(9, 13, 24, 0.96)",
-              border: "1px solid rgba(34,211,238,0.5)",
-              borderRadius: 8,
-              padding: "7px 11px",
+              background: "#0E1B2C",
+              border: "1px solid rgba(18, 184, 166, 0.55)",
+              borderRadius: 12,
+              padding: "8px 12px",
               fontSize: 12,
-              boxShadow: "0 10px 28px rgba(0,0,0,0.65)",
+              boxShadow: "0 12px 30px rgba(4, 10, 20, 0.72)",
             }}
           >
-            <div style={{ fontSize: 10, fontWeight: 800, color: "#22d3ee" }}>{hovered.tag}</div>
-            <div className="mono" style={{ color: "#f8fafc", fontWeight: 700 }}>{hovered.label}</div>
-            {hovered.risk !== undefined && <div style={{ color: "#fda4af", fontSize: 11 }}>Composite Risk: {hovered.risk}/100</div>}
+            <div style={{ fontSize: 10, fontWeight: 800, color: "#12B8A6" }}>{hovered.tag}</div>
+            <div className="mono" style={{ color: "#E8F0F6", fontWeight: 700 }}>{hovered.label}</div>
+            {hovered.risk !== undefined && <div style={{ color: "#FCA5A5", fontSize: 11 }}>Composite Risk: {hovered.risk}/100</div>}
           </div>
         )}
 
@@ -554,25 +577,59 @@ export const ThreatTopology3D: React.FC<Props> = ({
           style={{
             position: "absolute",
             left: 12,
+            right: 12,
             bottom: 10,
             display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
             flexWrap: "wrap",
-            gap: 12,
-            background: "rgba(7, 10, 18, 0.86)",
-            border: "1px solid rgba(148,163,184,0.2)",
-            borderRadius: 7,
-            padding: "5px 11px",
-            fontSize: 11,
-            color: "#cbd5e1",
+            gap: 8,
+            pointerEvents: "none",
           }}
         >
-          <span><span style={{ color: "#22d3ee" }}>●</span> Scope Core</span>
-          <span><span style={{ color: "#3b82f6" }}>●</span> Prod</span>
-          <span><span style={{ color: "#f43f5e" }}>●</span> Shadow / KEV</span>
-          <span><span style={{ color: "#f59e0b" }}>●</span> API / Vendor</span>
-          <span><span style={{ color: "#818cf8" }}>●</span> OSS SBOM</span>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 12,
+              background: "rgba(14, 27, 44, 0.92)",
+              border: "1px solid rgba(154, 175, 193, 0.22)",
+              borderRadius: 9999,
+              padding: "5px 13px",
+              fontSize: 11,
+              color: "#9AAFC1",
+            }}
+          >
+            <span><span style={{ color: "#12B8A6" }}>●</span> Scope Core</span>
+            <span><span style={{ color: "#38BDF8" }}>●</span> Prod</span>
+            <span><span style={{ color: "#F05252" }}>●</span> Shadow / KEV</span>
+            <span><span style={{ color: "#F5A524" }}>●</span> API / Vendor</span>
+            <span><span style={{ color: "#22C58B" }}>●</span> OSS SBOM</span>
+          </div>
+
+          {!compact && (
+            <div
+              className="mono tabular"
+              style={{
+                background: "rgba(14, 27, 44, 0.92)",
+                border: "1px solid rgba(154, 175, 193, 0.22)",
+                borderRadius: 9999,
+                padding: "5px 12px",
+                fontSize: 11,
+                color: "#E8F0F6",
+              }}
+            >
+              {filteredGraph.nodes.length} nodes · {filteredGraph.edges.length} edges
+            </div>
+          )}
         </div>
       </div>
+
+      {!compact && (
+        <div style={{ marginTop: 9, fontSize: 12, color: "#9AAFC1" }}>
+          Drag to orbit 3D twin · Scroll wheel to zoom · Hover any sphere for quick telemetry · Click sphere to inspect forensic proof
+        </div>
+      )}
     </div>
   );
 };
