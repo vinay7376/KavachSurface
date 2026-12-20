@@ -2,12 +2,15 @@ import React from "react";
 import { motion } from "framer-motion";
 import {
   Activity,
+  ArrowUpRight,
   ArrowRight,
   Boxes,
   Flame,
   Globe,
+  Radar,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import type { AssetRecord, AttackPath, ScanSnapshot } from "../../types";
 import {
@@ -66,6 +69,8 @@ export const OverviewScreen: React.FC<Props> = ({
   const rbiAvg = rbiEntries.length
     ? Math.round(rbiEntries.reduce((acc, [, v]) => acc + Number(v || 0), 0) / rbiEntries.length)
     : 0;
+  const riskScore = Number(s.highest_risk_score || 0);
+  const riskTone = riskScore >= 75 ? "critical" : riskScore >= 55 ? "warning" : "healthy";
 
   const openGraphNodeDrawer = (node: Record<string, any>) => {
     onSelectGraphNode(buildGraphNodeDrawerPayload(snapshot, node));
@@ -103,6 +108,42 @@ export const OverviewScreen: React.FC<Props> = ({
           </button>
         </div>
       </div>
+
+      {/* Command-centre hero: a fast, presentation-friendly narrative before the detail panels */}
+      <section className="command-hero" aria-label="Security command centre summary">
+        <div className="command-hero-glow" aria-hidden="true" />
+        <div className="command-hero-copy">
+          <div className="command-kicker"><Sparkles size={13} /> LIVE SECURITY NARRATIVE</div>
+          <h2>Know what matters <span>before it becomes an incident.</span></h2>
+          <p>
+            {s.shadow_assets ?? 0} ungoverned external surfaces and {s.undocumented_apis ?? 0} undocumented APIs are
+            shaping the current exposure picture for <span className="mono">{snapshot.target_domain}</span>.
+          </p>
+          <div className="command-actions">
+            <button type="button" className="btn btn-primary" onClick={() => onSelectSection("graph")}>
+              Explore attack paths <ArrowRight size={14} />
+            </button>
+            <button type="button" className="command-link" onClick={() => onJumpInventory("shadow")}>
+              Review shadow estate <ArrowUpRight size={14} />
+            </button>
+          </div>
+        </div>
+        <div className="risk-orbit" data-tone={riskTone}>
+          <div className="risk-orbit-ring ring-one" />
+          <div className="risk-orbit-ring ring-two" />
+          <div className="risk-orbit-core">
+            <span>TOP RISK</span>
+            <strong>{riskScore.toFixed(1)}</strong>
+            <small>/ 100</small>
+          </div>
+          <div className="risk-orbit-label"><Flame size={13} /> {riskScore >= 75 ? "Immediate attention" : "Under observation"}</div>
+        </div>
+        <div className="command-signals">
+          <div className="command-signal"><span className="signal-icon cyan"><Radar size={15} /></span><div><b>Passive telemetry</b><small>Evidence-first discovery</small></div></div>
+          <div className="command-signal"><span className="signal-icon teal"><ShieldCheck size={15} /></span><div><b>{rbiAvg}% control posture</b><small>RBI CSF mapped</small></div></div>
+          <div className="command-signal"><span className="signal-icon amber"><Activity size={15} /></span><div><b>{s.drift_events_count ?? 0} new drifts</b><small>Latest baseline check</small></div></div>
+        </div>
+      </section>
 
       {/* 5 Executive KPI Cards */}
       <section className="q5-grid" aria-label="Executive Risk KPIs">

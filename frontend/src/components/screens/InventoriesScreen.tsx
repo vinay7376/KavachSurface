@@ -55,16 +55,29 @@ export const InventoriesScreen: React.FC<Props> = ({
   onOpenSimpleDrawer,
   onDeleteSbom,
 }) => {
+  // Compute dominant environment from snapshot assets for auto-classification
+  const envCounts: Record<string, number> = {};
+  snapshot.assets.forEach((a: AssetRecord) => {
+    envCounts[a.environment] = (envCounts[a.environment] || 0) + 1;
+  });
+  const dominantEnv = Object.entries(envCounts)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  const defaultEnvFilter = dominantEnv || "ALL";
+
+  // Use the selected envFilter. If it's "ALL", show all environments.
+  // Fall back to dominant environment only when no filter is specified (envFilter is undefined/null).
+  // This ensures explicit user selections from PillSelect are always respected.
+  const effectiveEnvFilter = envFilter === "ALL" ? "ALL" : (envFilter || defaultEnvFilter);
   const qLower = searchQuery.trim().toLowerCase();
   const hostMap = new Map(snapshot.assets.map((a) => [a.hostname, a]));
 
   const matchesHostEnv = (hostname?: string, assetObj?: AssetRecord) => {
     const a = assetObj || (hostname ? hostMap.get(hostname) : undefined);
-    if (envFilter === "ALL") return true;
-    if (envFilter === "NON_PROD") {
+    if (effectiveEnvFilter === "ALL") return true;
+    if (effectiveEnvFilter === "NON_PROD") {
       return a ? a.is_exposed_non_prod : false;
     }
-    return a?.environment === envFilter;
+    return a?.environment === effectiveEnvFilter;
   };
 
   const filteredAssets = snapshot.assets.filter((a) => {
@@ -159,7 +172,7 @@ export const InventoriesScreen: React.FC<Props> = ({
               prefix="Env"
               ariaLabel="Filter by environment"
               alignRight
-              value={envFilter}
+              value={effectiveEnvFilter}
               options={[
                 { value: "ALL", label: "All 6 Environments" },
                 { value: "NON_PROD", label: `Exposed Non-Prod (${allNonProdCount})` },

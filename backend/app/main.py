@@ -38,7 +38,7 @@ from .engines.risk_graph_diff import compute_snapshot_diff, simulate_controls
 from .engines.sbom_parser import parse_sbom_or_manifest
 from .engines.scope_gate import ScopeViolationError, enforce_scope
 from .engines.security import rate_limit, require_api_key
-from .models import AllowlistAddRequest, ScanRequest, SimulationRequest
+from .models import AllowlistAddRequest, ScanRequest, SimulationRequest, PassiveCollectionRequest
 from .orchestrator import run_easm_scan
 
 @asynccontextmanager
@@ -127,6 +127,54 @@ def api_run_scan(req: ScanRequest):
         return snapshot
     except ScopeViolationError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/collect/passive", dependencies=[Depends(require_api_key), Depends(rate_limit("scan"))])
+def api_passive_collect(req: PassiveCollectionRequest):
+    """Run passive-only discovery on an authorised domain without full EASM scan.
+
+    This endpoint exposes the real passive collectors (crt.sh, DNS-over-HTTPS, Wayback,
+    RDAP, TLS handshake, HTTP passive, OpenAPI discovery) for live authorised domains.
+    """
+    try:
+        from .collectors.passive_collector import collect_passive_domain
+        from .engines.scope_gate import enforce_scope
+
+        # Scope gate - only allow authorised domains
+        scope = enforce_scope(req.target_domain, action="passive_collect")
+
+        # Run passive collection
+        result = collect_passive_domain(scope.target_domain)
+
+        # Filter hosts based on max_hosts parameter
+        if req.max_hosts and req.max_hosts > 0:
+            result["hosts"] = result["hosts"][:req.max_hosts]
+
+        # Optionally filter components
+        if not req.include_openapi:
+            for host in result["hosts"]:
+                host["http"] = host.get("http", {})
+                host["http"]["discovered_openapi_endpoints"] = []
+
+        if not req.include_tls:
+            for host in result["hosts"]:
+                host["tls"] = {}
+
+        if not req.include_wayback:
+            for host in result["hosts"]:
+                host["historical_urls_count"] = 0
+                host["first_seen"] = "Current Scan"
+
+        log_audit_event(scope.target_domain, "passive_collect", True,
+                       f"Passive collection for {len(result['hosts'])} hosts")
+
+        return result
+    except ScopeViolationError as exc:
+        log_audit_event(req.target_domain, "passive_collect", False, str(exc))
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except Exception as exc:
+        log_audit_event(req.target_domain, "passive_collect", False, str(exc))
+        raise HTTPException(status_code=500, detail=f"Passive collection failed: {exc}") from exc
 
 
 @app.get("/api/snapshots", dependencies=[Depends(require_api_key)])

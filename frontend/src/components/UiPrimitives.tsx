@@ -56,7 +56,8 @@ export const PillSelect: React.FC<{
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
-    window.addEventListener("mousedown", onPointerDown);
+    // Explicitly pass { passive: true } to satisfy modern browser passive event listener requirements
+    window.addEventListener("mousedown", onPointerDown, { passive: true });
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("mousedown", onPointerDown);

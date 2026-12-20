@@ -10,6 +10,7 @@ export interface DrawerPayload {
   badge?: string;
   details: Array<{ label: string; value: string }>;
   evidenceList: EvidenceRecord[];
+  cnameChain?: Array<{ step: string; status: string; detail: string }>;
   extraSection?: React.ReactNode;
 }
 
@@ -51,6 +52,12 @@ export function buildGraphNodeDrawerPayload(
     const dep = snapshot.dependencies.find((d) => d.name === labelStr || d.dep_id === cleanId);
     if (dep) {
       if (dep.evidence_id && !evIds.includes(dep.evidence_id)) evIds.push(dep.evidence_id);
+      // Convert CnameValidationStep to Array<{ step, status, detail }>
+      const cnameChain = dep.cname_validation_chain.map((s) => ({
+        step: s.step,
+        status: s.status,
+        detail: s.detail,
+      }));
       return {
         title: dep.name,
         subtitle: `${dep.dep_kind} · ${dep.source_type}`,
@@ -71,6 +78,7 @@ export function buildGraphNodeDrawerPayload(
                   : "No active findings flagged",
           },
         ],
+        cnameChain: cnameChain.length ? cnameChain : undefined,
         evidenceList: evIds.map((id) => snapshot.evidence_store[id]).filter(Boolean),
       };
     }
@@ -296,6 +304,25 @@ export const EvidenceDrawer: React.FC<Props> = ({ payload, onClose }) => {
             )}
 
             {payload.extraSection}
+
+            {payload.cnameChain && (
+              <div style={{ marginTop: 16 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#9AAFC1", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+                  CNAME Validation Chain (5-Step)
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {payload.cnameChain.map((s, i) => (
+                    <div key={i} style={{ background: "rgba(30, 41, 59, 0.4)", padding: "6px 10px", borderRadius: 6, fontSize: 12 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
+                        <span style={{ color: "#E8F0F6", fontWeight: 600 }}>{s.step}</span>
+                        <span className={`badge ${s.status === "Observed" || s.status === "Active" || s.status === "Identified" ? "b-teal" : s.status === "Required" ? "b-red" : "b-amber"}`} style={{ fontSize: 9 }}>{s.status}</span>
+                      </div>
+                      <div style={{ color: "#9AAFC1" }}>{s.detail}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <div

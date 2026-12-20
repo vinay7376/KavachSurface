@@ -244,3 +244,12 @@ class AllowlistAddRequest(BaseModel):
 class SimulationRequest(BaseModel):
     target_domain: str = "finbank-demo.local"
     controls: List[str] = Field(default_factory=list)
+
+
+class PassiveCollectionRequest(BaseModel):
+    """Request to run passive-only discovery on an authorised domain without full EASM scan."""
+    target_domain: str
+    include_openapi: bool = True
+    include_tls: bool = True
+    include_wayback: bool = True
+    max_hosts: int = 6
