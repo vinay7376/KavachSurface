@@ -199,18 +199,27 @@ def test_phase1_regressions_org_evidence_host_cve_nodes_and_sbom_host_binding(te
 
 def test_phase2a_api_auth_fail_closed_and_readonly_access(monkeypatch):
     with TestClient(app) as client:
-        # Public liveness probe stays accessible without API key
-        assert client.get("/api/health").status_code == 200
-
-        # When server key is unset -> fail-closed HTTP 401 across POST and sensitive GET endpoints
+        # Public read-only demo GET endpoints stay accessible without API key
         monkeypatch.delenv("KAVACH_API_KEY", raising=False)
         monkeypatch.delenv("KAVACH_API_KEYS", raising=False)
-        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}).status_code == 401
-        assert client.get("/api/allowlist").status_code == 401
-        assert client.get("/api/snapshots").status_code == 401
-        assert client.get("/api/audit-logs").status_code == 401
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/allowlist").status_code == 200
+        assert client.get("/api/snapshots").status_code == 200
+        assert client.get("/api/snapshots/latest?target_domain=finbank-demo.local").status_code == 200
+        assert client.get("/api/audit-logs").status_code == 200
+        assert client.get("/api/sboms?target_domain=finbank-demo.local").status_code == 200
+        assert client.get("/api/benchmarks").status_code == 200
 
-        # When server key is configured -> missing key 401, wrong key 403, valid key 200
+        # When server key is unset -> fail-closed HTTP 401 across all mutating endpoints
+        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}).status_code == 401
+        assert client.post("/api/collect/passive", json={"target_domain": "example.com"}).status_code == 401
+        assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
+        assert client.delete("/api/allowlist/example.com").status_code == 401
+        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}).status_code == 401
+        assert client.post("/api/sbom/upload", data={"target_domain": "finbank-demo.local"}, files={"file": ("r.txt", b"fastapi==0.115.0", "text/plain")}).status_code == 401
+        assert client.delete("/api/sboms/1").status_code == 401
+
+        # When server key is configured -> missing key 401, wrong key 403, valid key succeeds for writes
         configured_key = secrets.token_urlsafe(16)
         monkeypatch.setenv("KAVACH_API_KEY", configured_key)
         assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
@@ -220,14 +229,12 @@ def test_phase2a_api_auth_fail_closed_and_readonly_access(monkeypatch):
         bad_hdr = {"X-API-Key": "wrong-key-value"}
         assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}, headers=bad_hdr).status_code == 403
         assert client.post("/api/allowlist", json={"domain": "demo.org"}, headers=bad_hdr).status_code == 403
-        assert client.get("/api/allowlist", headers=bad_hdr).status_code == 403
-        assert client.get("/api/snapshots", headers=bad_hdr).status_code == 403
-        assert client.get("/api/audit-logs", headers=bad_hdr).status_code == 403
+        assert client.delete("/api/allowlist/example.com", headers=bad_hdr).status_code == 403
+        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}, headers=bad_hdr).status_code == 403
+        assert client.delete("/api/sboms/1", headers=bad_hdr).status_code == 403
 
         good_hdr = {"X-API-Key": configured_key}
-        assert client.get("/api/allowlist", headers=good_hdr).status_code == 200
-        assert client.get("/api/snapshots", headers=good_hdr).status_code == 200
-        assert client.get("/api/benchmarks", headers=good_hdr).status_code == 200
+        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}, headers=good_hdr).status_code == 200
 
 
 def test_phase2a_cors_security():
@@ -728,22 +735,31 @@ def test_phase2c1_sensitive_get_auth_and_rate_limiter_abstraction(test_api_key):
         snap = client.post("/api/scan", json={"target_domain": "finbank-demo.local", "use_llm": False}, headers=good).json()
         sid = snap["snapshot_id"]
 
-        protected_gets = [
+        public_readonly_gets = [
+            "/api/health",
             "/api/allowlist",
             "/api/audit-logs",
             "/api/snapshots",
             "/api/snapshots/latest?target_domain=finbank-demo.local",
             f"/api/snapshots/{sid}/diff/{sid}",
             f"/api/export/{sid}",
+            "/api/sboms?target_domain=finbank-demo.local",
             "/api/benchmarks",
         ]
-        for path in protected_gets:
-            assert client.get(path).status_code == 401, f"Expected 401 without key for {path}"
-            assert client.get(path, headers=bad).status_code == 403, f"Expected 403 with bad key for {path}"
-            assert client.get(path, headers=good).status_code == 200, f"Expected 200 with valid key for {path}"
+        for path in public_readonly_gets:
+            assert client.get(path).status_code == 200, f"Expected 200 without key for public read-only {path}"
 
-        # /api/health remains intentionally public for liveness probes
-        assert client.get("/api/health").status_code == 200
+        # All mutating / operational write endpoints remain protected
+        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}).status_code == 401
+        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}, headers=bad).status_code == 403
+        assert client.post("/api/collect/passive", json={"target_domain": "example.com"}).status_code == 401
+        assert client.post("/api/collect/passive", json={"target_domain": "example.com"}, headers=bad).status_code == 403
+        assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
+        assert client.post("/api/allowlist", json={"domain": "demo.org"}, headers=bad).status_code == 403
+        assert client.delete("/api/allowlist/example.com").status_code == 401
+        assert client.delete("/api/allowlist/example.com", headers=bad).status_code == 403
+        assert client.delete("/api/sboms/99999").status_code == 401
+        assert client.delete("/api/sboms/99999", headers=bad).status_code == 403
 
         # Shared RateLimiterBackend abstraction can be swapped cleanly
         recorded = []

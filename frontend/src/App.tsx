@@ -37,7 +37,6 @@ import {
   fetchSnapshotsHistory,
   fetchUploadedSboms,
   runScan,
-  setSessionApiKey,
   simulateControls,
   uploadSbom,
 } from "./api";
@@ -137,7 +136,6 @@ export function App() {
 
   const [newDomain, setNewDomain] = useState("");
   const [newOwner, setNewOwner] = useState("");
-  const [sessionKeyInput, setSessionKeyInput] = useState("");
   const [uploadedSboms, setUploadedSboms] = useState<UploadedSbomItem[]>([]);
   const [selectedBaselineId, setSelectedBaselineId] = useState<string>("");
   const [showAllSimAssets, setShowAllSimAssets] = useState(false);
@@ -965,28 +963,6 @@ export function App() {
                 <ShieldAlert size={16} color="#F05252" />
                 <span>{errorMsg}</span>
               </div>
-              {/api key|authentication required|invalid api key/i.test(errorMsg) && (
-                <form
-                  onSubmit={(ev) => {
-                    ev.preventDefault();
-                    setSessionApiKey(sessionKeyInput);
-                    setSessionKeyInput("");
-                    void loadTarget(target);
-                  }}
-                  style={{ display: "flex", alignItems: "center", gap: 6 }}
-                >
-                  <input
-                    type="password"
-                    className="input-field mono"
-                    aria-label="Session API Key"
-                    placeholder="Enter session X-API-Key"
-                    value={sessionKeyInput}
-                    onChange={(ev) => setSessionKeyInput(ev.target.value)}
-                    style={{ width: 190 }}
-                  />
-                  <button type="submit" className="btn btn-primary btn-sm">Unlock</button>
-                </form>
-              )}
             </div>
           )}
 

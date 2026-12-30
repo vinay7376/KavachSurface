@@ -1,8 +1,9 @@
 """FastAPI Entrypoint for KavachSurface EASM & Supply-Chain Intelligence Platform.
 
-Authentication model: Single-tenant SOC API-key authentication (`require_api_key`).
+Authentication model:
+- Public read-only demo mode for safe GET endpoints (dashboard, snapshots, allowlist, SBOM metadata, benchmarks, audit logs, brief export).
+- Single-tenant SOC API-key authentication (`require_api_key`) enforced on all mutating/operational endpoints (POST/DELETE).
 Multi-tenant isolation is NOT yet supported (tenant_id scoping is not implemented in SQLite/API queries).
-`/api/health` remains public solely for container/load-balancer liveness probes.
 """
 
 from contextlib import asynccontextmanager
@@ -70,7 +71,7 @@ def health():
     return {"status": "ok", "service": "KavachSurface", "llm_provider": get_llm_settings()["provider"]}
 
 
-@app.get("/api/allowlist", dependencies=[Depends(require_api_key)])
+@app.get("/api/allowlist")
 def api_list_allowlist():
     return {"allowlist": list_allowlist()}
 
@@ -98,7 +99,7 @@ def api_delete_allowlist(domain: str):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@app.get("/api/audit-logs", dependencies=[Depends(require_api_key)])
+@app.get("/api/audit-logs")
 def api_audit_logs(limit: int = 50):
     bounded = max(1, min(500, limit))
     return {"logs": list_audit_logs(limit=bounded)}
@@ -177,12 +178,12 @@ def api_passive_collect(req: PassiveCollectionRequest):
         raise HTTPException(status_code=500, detail=f"Passive collection failed: {exc}") from exc
 
 
-@app.get("/api/snapshots", dependencies=[Depends(require_api_key)])
+@app.get("/api/snapshots")
 def api_list_snapshots(target_domain: Optional[str] = None):
     return {"snapshots": list_snapshots(target_domain=target_domain)}
 
 
-@app.get("/api/snapshots/latest", dependencies=[Depends(require_api_key)])
+@app.get("/api/snapshots/latest")
 def api_latest_snapshot(target_domain: Optional[str] = None):
     snap = get_latest_snapshot(target_domain=target_domain)
     if not snap:
@@ -190,7 +191,7 @@ def api_latest_snapshot(target_domain: Optional[str] = None):
     return snap
 
 
-@app.get("/api/snapshots/{snapshot_id}/diff/{baseline_id}", dependencies=[Depends(require_api_key)])
+@app.get("/api/snapshots/{snapshot_id}/diff/{baseline_id}")
 def api_diff_snapshots(snapshot_id: str, baseline_id: str) -> Dict[str, Any]:
     curr = get_snapshot_by_id(snapshot_id)
     base = get_snapshot_by_id(baseline_id)
@@ -217,7 +218,7 @@ def api_simulate_controls(req: SimulationRequest) -> Dict[str, Any]:
     return simulate_controls(snap, req.controls)
 
 
-@app.get("/api/export/{snapshot_id}", dependencies=[Depends(require_api_key)])
+@app.get("/api/export/{snapshot_id}")
 def api_export_brief(snapshot_id: str, format: str = "json"):
     snap = get_snapshot_by_id(snapshot_id)
     if not snap:
@@ -317,7 +318,7 @@ th,td{{border:1px solid #cbd5e1;padding:7px 9px;text-align:left}} th{{background
     )
 
 
-@app.get("/api/sboms", dependencies=[Depends(require_api_key)])
+@app.get("/api/sboms")
 def api_list_sboms(target_domain: str = "finbank-demo.local"):
     rows = get_uploaded_sboms(target_domain)
     return {
@@ -394,7 +395,7 @@ async def api_upload_sbom(
     }
 
 
-@app.get("/api/benchmarks", dependencies=[Depends(require_api_key)])
+@app.get("/api/benchmarks")
 def api_benchmarks() -> Dict[str, Any]:
     report_path = BASE_DIR.parent / "benchmarks" / "benchmark_results.json"
     if report_path.exists():

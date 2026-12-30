@@ -120,8 +120,11 @@ def get_configured_api_keys() -> List[str]:
 
 
 def get_allowed_origins() -> List[str]:
-    """Return explicit CORS origins from env (defaults to localhost Vite dev; never allows wildcard '*')."""
-    raw = os.getenv("KAVACH_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    """Return explicit CORS origins from env (defaults to localhost Vite dev + production Vercel; never allows wildcard '*')."""
+    raw = os.getenv(
+        "KAVACH_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://kavach-surface.vercel.app",
+    )
     origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip() and o.strip() != "*"]
     return origins or ["http://localhost:5173"]
 

@@ -1,35 +1,9 @@
 import type { AllowlistEntry, ScanSnapshot, SimulationResult, SnapshotHistoryItem, UploadedSbomItem } from "./types";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "";
-
-export function setSessionApiKey(key: string): void {
-  if (typeof window !== "undefined") {
-    const clean = key.trim();
-    if (clean) {
-      window.sessionStorage.setItem("kavach_api_key", clean);
-    } else {
-      window.sessionStorage.removeItem("kavach_api_key");
-    }
-  }
-}
-
-function authHeaders(extra?: Record<string, string>): Record<string, string> {
-  const envKey = import.meta.env.VITE_KAVACH_API_KEY || "";
-  const sessionKey = typeof window !== "undefined" ? window.sessionStorage.getItem("kavach_api_key") || "" : "";
-  const apiKey = (envKey || sessionKey).trim();
-  const headers: Record<string, string> = { ...(extra || {}) };
-  if (apiKey) {
-    headers["X-API-Key"] = apiKey;
-  }
-  return headers;
-}
+const API_BASE = (import.meta.env.VITE_API_BASE || "").trim().replace(/\/+$/, "");
 
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const incomingHeaders = (init?.headers as Record<string, string> | undefined) || undefined;
-  const res = await fetch(`${API_BASE}${url}`, {
-    ...init,
-    headers: authHeaders(incomingHeaders),
-  });
+  const res = await fetch(`${API_BASE}${url}`, init);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || `HTTP ${res.status}`);
@@ -106,7 +80,6 @@ export async function uploadSbom(
   fd.append("file", file);
   const res = await fetch(`${API_BASE}/api/sbom/upload`, {
     method: "POST",
-    headers: authHeaders(),
     body: fd,
   });
   if (!res.ok) {
@@ -123,7 +96,6 @@ export function fetchBenchmarks(): Promise<any> {
 export async function exportBrief(snapshotId: string, format: "json" | "html" = "json"): Promise<void> {
   const res = await fetch(`${API_BASE}/api/export/${encodeURIComponent(snapshotId)}?format=${format}`, {
     method: "GET",
-    headers: authHeaders(),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
