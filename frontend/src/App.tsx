@@ -196,7 +196,7 @@ export function App() {
   async function loadTarget(dom: string) {
     setLoading(true);
     setErrorMsg(null);
-    setStatusMsg(null);
+    setStatusMsg("Connecting to KavachSurface telemetry engine (first load may wake Render free tier)...");
     try {
       await refreshTelemetry(dom);
       let snap: ScanSnapshot | null = null;
@@ -219,8 +219,14 @@ export function App() {
         setSimResult(null);
         setSbomHost("");
       }
+      setStatusMsg(null);
     } catch (e: any) {
-      setErrorMsg(e.message || "Failed to connect to KavachSurface backend.");
+      setStatusMsg(null);
+      setErrorMsg(
+        /failed to fetch|networkerror|load failed/i.test(String(e?.message || ""))
+          ? "Backend is waking up from Render free-tier sleep. Please wait 15–30s and click Retry / refresh the page."
+          : (e.message || "Failed to connect to KavachSurface backend.")
+      );
     } finally {
       setLoading(false);
     }

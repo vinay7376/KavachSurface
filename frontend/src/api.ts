@@ -2,8 +2,33 @@ import type { AllowlistEntry, ScanSnapshot, SimulationResult, SnapshotHistoryIte
 
 const API_BASE = (import.meta.env.VITE_API_BASE || "").trim().replace(/\/+$/, "");
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+async function fetchWithColdStartRetry(input: string, init?: RequestInit, maxAttempts = 4): Promise<Response> {
+  const method = (init?.method || "GET").toUpperCase();
+  const canRetry = method === "GET" || input.endsWith("/api/simulate");
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= (canRetry ? maxAttempts : 1); attempt += 1) {
+    try {
+      const res = await fetch(input, init);
+      if (canRetry && TRANSIENT_STATUSES.has(res.status) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 2500));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (!canRetry || attempt >= maxAttempts) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, attempt * 2500));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Network error while connecting to backend.");
+}
+
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${url}`, init);
+  const res = await fetchWithColdStartRetry(`${API_BASE}${url}`, init);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || `HTTP ${res.status}`);
