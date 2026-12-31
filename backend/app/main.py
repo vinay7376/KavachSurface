@@ -11,7 +11,7 @@ import html as html_lib
 import json
 from typing import Any, Dict, Optional
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 
@@ -105,9 +105,16 @@ def api_audit_logs(limit: int = 50):
     return {"logs": list_audit_logs(limit=bounded)}
 
 
-@app.post("/api/scan", dependencies=[Depends(require_api_key), Depends(rate_limit("scan"))])
-def api_run_scan(req: ScanRequest):
+@app.post("/api/scan", dependencies=[Depends(rate_limit("scan"))])
+def api_run_scan(
+    req: ScanRequest,
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    authorization: Optional[str] = Header(default=None),
+):
     try:
+        scope = enforce_scope(req.target_domain, action="scan")
+        if scope.mode != "synthetic":
+            require_api_key(x_api_key=x_api_key, authorization=authorization)
         baseline = None
         if req.inject_drift:
             latest = get_latest_snapshot(req.target_domain)

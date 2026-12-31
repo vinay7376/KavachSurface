@@ -210,14 +210,16 @@ def test_phase2a_api_auth_fail_closed_and_readonly_access(monkeypatch):
         assert client.get("/api/sboms?target_domain=finbank-demo.local").status_code == 200
         assert client.get("/api/benchmarks").status_code == 200
 
-        # When server key is unset -> fail-closed HTTP 401 across all mutating endpoints
-        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}).status_code == 401
+        # When server key is unset -> fail-closed HTTP 401 across live/mutating endpoints
+        assert client.post("/api/scan", json={"target_domain": "example.com"}).status_code == 401
         assert client.post("/api/collect/passive", json={"target_domain": "example.com"}).status_code == 401
         assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
         assert client.delete("/api/allowlist/example.com").status_code == 401
         assert client.post("/api/sbom/upload", data={"target_domain": "finbank-demo.local"}, files={"file": ("r.txt", b"fastapi==0.115.0", "text/plain")}).status_code == 401
         assert client.delete("/api/sboms/1").status_code == 401
-        # Read-only What-If simulation on an existing snapshot works in public demo mode (scope-gated)
+        # Synthetic demo scan + scope-block check + What-If simulation work in public demo mode (scope-gated)
+        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local", "use_llm": False}).status_code == 200
+        assert client.post("/api/scan", json={"target_domain": "unauthorised-external-bank.com", "use_llm": False}).status_code == 403
         assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}).status_code == 200
         assert client.post("/api/simulate", json={"target_domain": "unauthorised-external-bank.com", "controls": []}).status_code == 403
 
@@ -228,7 +230,7 @@ def test_phase2a_api_auth_fail_closed_and_readonly_access(monkeypatch):
         assert client.post("/api/sbom/upload", data={"target_domain": "finbank-demo.local"}, files={"file": ("r.txt", b"fastapi==0.115.0", "text/plain")}).status_code == 401
 
         bad_hdr = {"X-API-Key": "wrong-key-value"}
-        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}, headers=bad_hdr).status_code == 403
+        assert client.post("/api/scan", json={"target_domain": "example.com"}, headers=bad_hdr).status_code == 403
         assert client.post("/api/allowlist", json={"domain": "demo.org"}, headers=bad_hdr).status_code == 403
         assert client.delete("/api/allowlist/example.com", headers=bad_hdr).status_code == 403
         assert client.delete("/api/sboms/1", headers=bad_hdr).status_code == 403
@@ -749,9 +751,9 @@ def test_phase2c1_sensitive_get_auth_and_rate_limiter_abstraction(test_api_key):
         for path in public_readonly_gets:
             assert client.get(path).status_code == 200, f"Expected 200 without key for public read-only {path}"
 
-        # All mutating / operational write endpoints remain protected
-        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}).status_code == 401
-        assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}, headers=bad).status_code == 403
+        # All mutating / live-target operational write endpoints remain protected
+        assert client.post("/api/scan", json={"target_domain": "example.com"}).status_code == 401
+        assert client.post("/api/scan", json={"target_domain": "example.com"}, headers=bad).status_code == 403
         assert client.post("/api/collect/passive", json={"target_domain": "example.com"}).status_code == 401
         assert client.post("/api/collect/passive", json={"target_domain": "example.com"}, headers=bad).status_code == 403
         assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401

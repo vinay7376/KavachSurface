@@ -259,7 +259,12 @@ export function App() {
           : `Passive scan complete (${snap.snapshot_id}): ${snap.summary.total_assets} assets across ${Object.keys(snap.summary.env_breakdown || {}).length} environment(s).`
       );
     } catch (e: any) {
-      setErrorMsg(e.message);
+      const msg = String(e?.message || "");
+      setErrorMsg(
+        /authentication required|missing x-api-key/i.test(msg)
+          ? "Read-only public demo: live external scans require SOC admin authentication. Switch target to finbank-demo.local for interactive synthetic scans."
+          : msg
+      );
       setStatusMsg(null);
       const logs = await fetchAuditLogs().catch(() => ({ logs: [] }));
       setAuditLogs(logs.logs);
@@ -275,7 +280,12 @@ export function App() {
     try {
       await runScan("unauthorised-external-bank.com", false, false);
     } catch (e: any) {
-      setErrorMsg(`SCOPE GATE ENFORCED (HTTP 403 Blocked): ${e.message}`);
+      const msg = String(e?.message || "");
+      setErrorMsg(
+        /authentication required|missing x-api-key/i.test(msg)
+          ? "Read-only public demo: administrative scan checks require SOC admin authentication."
+          : `SCOPE GATE ENFORCED (HTTP 403 Blocked): ${msg}`
+      );
       const logs = await fetchAuditLogs().catch(() => ({ logs: [] }));
       setAuditLogs(logs.logs);
     } finally {
