@@ -215,22 +215,22 @@ def test_phase2a_api_auth_fail_closed_and_readonly_access(monkeypatch):
         assert client.post("/api/collect/passive", json={"target_domain": "example.com"}).status_code == 401
         assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
         assert client.delete("/api/allowlist/example.com").status_code == 401
-        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}).status_code == 401
         assert client.post("/api/sbom/upload", data={"target_domain": "finbank-demo.local"}, files={"file": ("r.txt", b"fastapi==0.115.0", "text/plain")}).status_code == 401
         assert client.delete("/api/sboms/1").status_code == 401
+        # Read-only What-If simulation on an existing snapshot works in public demo mode (scope-gated)
+        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}).status_code == 200
+        assert client.post("/api/simulate", json={"target_domain": "unauthorised-external-bank.com", "controls": []}).status_code == 403
 
         # When server key is configured -> missing key 401, wrong key 403, valid key succeeds for writes
         configured_key = secrets.token_urlsafe(16)
         monkeypatch.setenv("KAVACH_API_KEY", configured_key)
         assert client.post("/api/allowlist", json={"domain": "demo.org"}).status_code == 401
-        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}).status_code == 401
         assert client.post("/api/sbom/upload", data={"target_domain": "finbank-demo.local"}, files={"file": ("r.txt", b"fastapi==0.115.0", "text/plain")}).status_code == 401
 
         bad_hdr = {"X-API-Key": "wrong-key-value"}
         assert client.post("/api/scan", json={"target_domain": "finbank-demo.local"}, headers=bad_hdr).status_code == 403
         assert client.post("/api/allowlist", json={"domain": "demo.org"}, headers=bad_hdr).status_code == 403
         assert client.delete("/api/allowlist/example.com", headers=bad_hdr).status_code == 403
-        assert client.post("/api/simulate", json={"target_domain": "finbank-demo.local", "controls": []}, headers=bad_hdr).status_code == 403
         assert client.delete("/api/sboms/1", headers=bad_hdr).status_code == 403
 
         good_hdr = {"X-API-Key": configured_key}

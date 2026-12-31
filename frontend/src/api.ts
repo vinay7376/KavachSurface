@@ -94,6 +94,13 @@ export function fetchBenchmarks(): Promise<any> {
 }
 
 export async function exportBrief(snapshotId: string, format: "json" | "html" = "json"): Promise<void> {
+  if (format === "html") {
+    const directUrl = `${API_BASE}/api/export/${encodeURIComponent(snapshotId)}?format=html`;
+    const win = window.open(directUrl, "_blank", "noopener,noreferrer");
+    if (win) {
+      return;
+    }
+  }
   const res = await fetch(`${API_BASE}/api/export/${encodeURIComponent(snapshotId)}?format=${format}`, {
     method: "GET",
   });
@@ -103,22 +110,9 @@ export async function exportBrief(snapshotId: string, format: "json" | "html" = 
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
-  if (format === "html") {
-    const win = window.open(url, "_blank", "noopener,noreferrer");
-    if (!win) {
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `KavachSurface_Brief_${snapshotId}.html`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-    return;
-  }
   const link = document.createElement("a");
   link.href = url;
-  link.download = `KavachSurface_Brief_${snapshotId}.json`;
+  link.download = `KavachSurface_Brief_${snapshotId}.${format === "html" ? "html" : "json"}`;
   document.body.appendChild(link);
   link.click();
   link.remove();

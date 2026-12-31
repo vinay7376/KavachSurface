@@ -487,6 +487,8 @@ export function App() {
   const navigateTo = (next: NavSection) => {
     setSection(next);
     setMobileNavOpen(false);
+    setErrorMsg(null);
+    setStatusMsg(null);
   };
 
   const jumpToSpotlight = (tab: InventoryTab, nextEnv = "ALL") => {

@@ -206,7 +206,7 @@ def api_diff_snapshots(snapshot_id: str, baseline_id: str) -> Dict[str, Any]:
     }
 
 
-@app.post("/api/simulate", dependencies=[Depends(require_api_key), Depends(rate_limit("simulate"))])
+@app.post("/api/simulate", dependencies=[Depends(rate_limit("simulate"))])
 def api_simulate_controls(req: SimulationRequest) -> Dict[str, Any]:
     try:
         enforce_scope(req.target_domain, action="simulate")
